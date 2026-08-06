@@ -1,21 +1,23 @@
-import yfinance as yf
-import pandas as pd
-import numpy as np
-import time
-import xlwings as xw
 import datetime
+import time
+import tkinter as tk
+import numpy as np
+import pandas as pd
+import xlwings as xw
+import yfinance as yf
 
 """
 Script to scrape financial data from Yahoo Finance and calculate key metrics for a stock screener spreadsheet.
 
 This script performs the following main functions:
-1. Reads stock tickers from a specified sheet in the Excel file
-2. Retrieves financial data from Yahoo Finance with error handling
-3. Calculates fundamental analysis metrics with currency conversions
-4. Generates a combined quality ranking system
-5. Updates the specified sheet in the Excel spreadsheet with fresh data
-6. Calculates the percentage gain/loss based on the previous update's price
-7. Logs the latest and previous update timestamps in the 'Note' sheet
+1. Displays a graphical UI with buttons to choose which sheet to update
+2. Reads stock tickers from a specified sheet in the Excel file
+3. Retrieves financial data from Yahoo Finance with error handling
+4. Calculates fundamental analysis metrics with currency conversions
+5. Generates a combined quality ranking system
+6. Updates the specified sheet in the Excel spreadsheet with fresh data
+7. Calculates the percentage gain/loss based on the previous update's price
+8. Logs the latest and previous update timestamps in the 'Note' sheet
 
 Input Requirements:
 - 'financial_models/level2_screener.xlsx' must exist
@@ -24,28 +26,11 @@ Input Requirements:
 - Excel file must have write permissions
 
 Output Details:
-- Updates columns C-S in the specified sheet with the following metrics:
-    C: Company Name
-    D: Industry
-    E: Market Price (local currency)
-    F: Market Currency
-    G: Market Capitalization
-    H: 52 Week High
-    I: 52 Week Low
-    J: percent_from_low
-    K: Dividend Yield (Dividend/Price)
-    L: EBIT (Earnings Before Interest & Taxes)
-    M: Invested Capital
-    N: Report Currency
-    O: FX Rate (Market/Report Currency)
-    P: EBIT/EV Ratio
-    Q: ROIC (Return on Invested Capital)
-    R: Combined Quality Ranking
-    S: Price Change % (Gain/Loss from last update)
+- Updates columns C-S in the specified sheet with key metrics
 """
 
 # Global parameter for Excel file path
-EXCEL_FILE_PATH = 'financial_models/level2_screener.xlsx'
+EXCEL_FILE_PATH = 'level2_screener.xlsx'
 
 rate_to_usd = {
     'USD': 1.0,
@@ -139,7 +124,7 @@ def update_level2_screener(sheet_name):
         return
     tickers = [tickers] if isinstance(tickers, str) else tickers
 
-    # --- NEW: Get existing prices before clearing the sheet ---
+    # --- Get existing prices before clearing the sheet ---
     num_tickers = len(tickers)
     existing_prices = sheet.range(f'E2:E{1 + num_tickers}').value
 
@@ -193,7 +178,7 @@ def update_level2_screener(sheet_name):
         temp['Total Rank'] = temp[['EBIT/EV Rank', 'ROIC Rank']].sum(axis=1)
         df.loc[valid_mask, 'Combined Rank'] = temp['Total Rank'].rank(method='dense')
 
-    # --- NEW: Calculate Percentage Gain/Loss ---
+    # --- Calculate Percentage Gain/Loss ---
     df['Old Price'] = df['Ticker'].map(old_prices_map)
     df['Price Change %'] = (df['Market Price'] - df['Old Price']) / df['Old Price']
     # Clean up infinite values (e.g. if old price was 0)
@@ -251,10 +236,46 @@ def update_level2_screener(sheet_name):
     app.quit()
 
 
+def select_sheet_gui(sheet_options):
+    """Displays a GUI window with buttons to select a sheet."""
+    selected_sheet = None
+
+    def on_button_click(sheet_name):
+        nonlocal selected_sheet
+        selected_sheet = sheet_name
+        root.destroy()
+
+    root = tk.Tk()
+    root.title("Select Screener")
+    root.geometry("320x220")
+    root.eval('tk::PlaceWindow . center')
+
+    tk.Label(
+        root,
+        text="Choose the sheet to update:",
+        font=("Arial", 11, "bold"),
+        pady=15
+    ).pack()
+
+    for sheet in sheet_options:
+        tk.Button(
+            root,
+            text=sheet,
+            font=("Arial", 10),
+            width=20,
+            height=1,
+            command=lambda s=sheet: on_button_click(s)
+        ).pack(pady=4)
+
+    root.mainloop()
+    return selected_sheet
+
+
 if __name__ == "__main__":
     VALID_SHEETS = ['hk_screener', 'cn_screener', 'us_screener']
-    sheet_to_update = input("Enter the sheet to update (hk_screener, cn_screener, us_screener): ")
-    if sheet_to_update in VALID_SHEETS:
+    sheet_to_update = select_sheet_gui(VALID_SHEETS)
+
+    if sheet_to_update:
         update_level2_screener(sheet_to_update)
     else:
-        print("Invalid sheet name.")
+        print("Selection cancelled.")
