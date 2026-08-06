@@ -57,6 +57,96 @@
     "standard_entry": 158.13,
     "standard_exit": 241.1,
     "strong_sell": 270.58
+   }
+  },
+  {
+  "ticker": "2899.HK",
+  "company_name": "Zijin Mining Group Co., Ltd.",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.7000,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 17.50,
+  "price_targets": {
+    "strong_buy": 8.18,
+    "standard_entry": 10.23,
+    "standard_exit": 15.37,
+    "strong_sell": 17.18
+   }
+  },
+  {
+  "ticker": "1211.HK",
+  "company_name": "BYD Company",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.75,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 89.85,
+  "price_targets": {
+    "strong_buy": 88.45,
+    "standard_entry": 111.42,
+    "standard_exit": 168.04,
+    "strong_sell": 187.99
+    }
+  },
+  {
+  "ticker": "1810.HK",
+  "company_name": "Xiaomi Corporation",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.75,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 26.86,
+  "price_targets": {
+    "strong_buy": 7.17,
+    "standard_entry": 9.04,
+    "standard_exit": 13.63,
+    "strong_sell": 15.25
+   }
+  },
+  {
+  "ticker": "9999.HK",
+  "company_name": "NetEase, Inc.",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.85,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 203.0,
+  "price_targets": {
+    "strong_buy": 82.34,
+    "standard_entry": 104.1,
+    "standard_exit": 158.13,
+    "strong_sell": 177.27
+    }
+  },
+  {
+  "ticker": "3690.HK",
+  "company_name": "MEITUAN-W",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.85,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 92.20,
+  "price_targets": {
+    "strong_buy": 20.57,
+    "standard_entry": 26.01,
+    "standard_exit": 39.51,
+    "strong_sell": 44.29
+    }
+  },
+  {
+  "ticker": "0981.HK",
+  "company_name": "SMIC",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.6,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 65.35,
+  "price_targets": {
+    "strong_buy": 11.78,
+    "standard_entry": 14.78,
+    "standard_exit": 22.07,
+    "strong_sell": 24.61
+    }
   }
-}
 ]

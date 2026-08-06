@@ -1,11 +1,72 @@
 import json
 import sys
+import tkinter as tk
+from tkinter import messagebox
 from datetime import datetime
+import yfinance as yf
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
+
+
+def update_market_prices_prompt(stocks: list) -> list:
+    """
+    Displays a GUI message box asking the user whether to update market prices.
+    If confirmed, fetches latest prices via yfinance for 'Great' category equities.
+    Pads 3-digit HK tickers (e.g., 700.HK -> 0700.HK) to fix Yahoo Finance 404 errors.
+    """
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+
+    should_update = messagebox.askyesno(
+        title="Market Price Update Confirmation",
+        message="Would you like to fetch updated market prices for 'Great' category equities via Yahoo Finance before generating the PDF?"
+    )
+    root.destroy()
+
+    if not should_update:
+        print("User opted out of market price updates. Using prices from JSON file.")
+        return stocks
+
+    print("Fetching live market prices for 'Great' equities...")
+    for stock in stocks:
+        category = str(stock.get("asset_categorization", "")).strip().capitalize()
+        if category == "Great":
+            raw_ticker = str(stock.get("ticker", "")).strip()
+
+            # Format HK tickers to ensure 4 digits (e.g., "700.HK" -> "0700.HK")
+            yf_ticker = raw_ticker
+            if raw_ticker.endswith(".HK"):
+                code, suffix = raw_ticker.split(".")
+                yf_ticker = f"{code.zfill(4)}.{suffix}"
+
+            if yf_ticker:
+                try:
+                    ticker = yf.Ticker(yf_ticker)
+                    info = ticker.info
+
+                    # Fetch market price or previous close (~1 day delay acceptable)
+                    live_price = info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")
+
+                    if live_price is None:
+                        # Fallback using recent daily historical close
+                        hist = ticker.history(period="5d")
+                        if not hist.empty:
+                            live_price = float(hist["Close"].iloc[-1])
+
+                    if live_price is not None:
+                        old_price = stock.get("current_market_price")
+                        stock["current_market_price"] = round(float(live_price), 2)
+                        print(f"Updated {raw_ticker} (via {yf_ticker}): {old_price} -> {stock['current_market_price']}")
+                    else:
+                        print(f"Notice: Could not retrieve live price for {raw_ticker}. Retaining JSON price.")
+                except Exception as e:
+                    print(f"Error fetching price for {raw_ticker} ({yf_ticker}): {e}")
+
+    return stocks
 
 
 def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valuation_monitor.pdf"):
@@ -14,6 +75,9 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
         data = json.load(f)
 
     stocks = data if isinstance(data, list) else [data]
+
+    # Prompt user & update market prices for 'Great' category equities
+    stocks = update_market_prices_prompt(stocks)
 
     # 1. Pre-calculate % difference between Current Price and Std Entry
     for stock in stocks:
@@ -124,8 +188,7 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
     header_data = [
         [
             Paragraph("Stock Price & Valuation Monitor", title_style),
-            Paragraph(f"<b>Generated At:</b> {gen_timestamp}<br/><b>Total Coverage:</b> {len(stocks)} Equities",
-                      meta_style)
+            Paragraph(f"<b>Generated At:</b> {gen_timestamp}<br/><b>Total Coverage:</b> {len(stocks)} Equities", meta_style)
         ]
     ]
 
@@ -158,13 +221,14 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
     for item in stocks:
         pt = item.get("price_targets", {})
 
-        # Quality Score formatted with zero decimals
+        # Quality Score formatted as integer percentage (no decimals)
         q_score = item.get("quality_score", 0.0)
         q_score_str = f"{round(q_score * 100)}%" if q_score <= 1.0 else f"{round(q_score)}%"
 
         diff_val = item["_diff_pct"]
         diff_str = f"{diff_val:+.2f}%"
 
+        # Highlight negative/dip vs positive
         diff_color = "#15803D" if diff_val <= 0 else "#B91C1C"
         td_style_diff = ParagraphStyle(
             'TDDiff',
@@ -201,7 +265,7 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
         0.75 * inch,  # Strong Buy
         0.75 * inch,  # Std Exit
         0.75 * inch,  # Strong Sell
-        1.10 * inch  # Valuation Date Timestamp
+        1.10 * inch   # Valuation Date Timestamp
     ]
 
     main_table = Table(table_data, colWidths=col_widths, repeatRows=1)
