@@ -151,7 +151,7 @@
   },
   {
   "ticker": "0388.HK",
-  "company_name": "Hong Kong Exchanges and Clearing Limited",
+  "company_name": "HKEX",
   "valuation_date": "2026-08-06",
   "quality_score": 0.9,
   "asset_categorization": "Great",
@@ -166,7 +166,7 @@
   },
   {
   "ticker": "9633.HK",
-  "company_name": "Nongfu Spring Co., Ltd.",
+  "company_name": "Nongfu Spring",
   "valuation_date": "2026-08-06",
   "quality_score": 0.75,
   "asset_categorization": "Good",
@@ -177,6 +177,66 @@
     "standard_entry": 14.27,
     "standard_exit": 21.53,
     "strong_sell": 24.08
+    }
+  },
+  {
+  "ticker": "0728.HK",
+  "company_name": "China Telecom",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.8000,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 4.55,
+  "price_targets": {
+    "strong_buy": 3.38,
+    "standard_entry": 4.26,
+    "standard_exit": 6.45,
+    "strong_sell": 7.22
+    }
+  },
+  {
+  "ticker": "3993.HK",
+  "company_name": "CMOC",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.7000,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 18.81,
+  "price_targets": {
+    "strong_buy": 4.84,
+    "standard_entry": 6.08,
+    "standard_exit": 9.14,
+    "strong_sell": 10.22
+    }
+  },
+  {
+  "ticker": "9888.HK",
+  "company_name": "BIDU-SW",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.6500,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 107.10,
+  "price_targets": {
+    "strong_buy": 82.53,
+    "standard_entry": 103.60,
+    "standard_exit": 155.17,
+    "strong_sell": 173.23
+    }
+  },
+  {
+  "ticker": "2338.HK",
+  "company_name": "Weichai Power Co., Ltd.",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.75,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 34.34,
+  "price_targets": {
+    "strong_buy": 6.47,
+    "standard_entry": 8.16,
+    "standard_exit": 12.3,
+    "strong_sell": 13.76
     }
   }
 ]
