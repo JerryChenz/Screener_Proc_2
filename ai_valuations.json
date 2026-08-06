@@ -148,5 +148,35 @@
     "standard_exit": 22.07,
     "strong_sell": 24.61
     }
+  },
+  {
+  "ticker": "0388.HK",
+  "company_name": "Hong Kong Exchanges and Clearing Limited",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.9,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 410.0,
+  "price_targets": {
+    "strong_buy": 90.46,
+    "standard_entry": 114.57,
+    "standard_exit": 174.68,
+    "strong_sell": 196.05
+    }
+  },
+  {
+  "ticker": "9633.HK",
+  "company_name": "Nongfu Spring Co., Ltd.",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.75,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 43.78,
+  "price_targets": {
+    "strong_buy": 11.33,
+    "standard_entry": 14.27,
+    "standard_exit": 21.53,
+    "strong_sell": 24.08
+    }
   }
 ]

@@ -1,5 +1,4 @@
 import sys
-import os
 from datetime import datetime
 import docx
 from docx import Document
@@ -10,828 +9,641 @@ from docx.oxml import parse_xml, OxmlElement
 from docx.oxml.ns import nsdecls, qn
 
 # ==========================================
-# COLOR PALETTE CONSTANTS
+# PALETTE CONSTANTS & TYPOGRAPHY CONFIG
 # ==========================================
-HEX_PRIMARY = "102C57"  # Deep Navy
-HEX_SECONDARY = "35598E"  # Slate Blue
-HEX_BODY = "282828"  # Charcoal
-HEX_BG_LIGHT = "F4F6F9"  # Light Grey
-HEX_ZEBRA = "F9FAFB"  # Very Light Grey
-HEX_BORDER = "D1D5DB"  # Soft Grey
-HEX_CALLOUT_BG = "F0F4F8"  # Callout Background
-HEX_WHITE = "FFFFFF"  # Pure White
+COLOR_PRIMARY_HEX = "102C57"  # Deep Navy
+COLOR_SECONDARY_HEX = "35598E"  # Slate Blue
+COLOR_BODY_HEX = "282828"  # Charcoal Body Text
+COLOR_BG_LIGHT_HEX = "F4F6F9"  # Light Grey Background
+COLOR_ZEBRA_HEX = "F9FAFB"  # Zebra Row Striping
+COLOR_BORDER_HEX = "D1D5DB"  # Soft Grey Table Border
+COLOR_CALLOUT_BG_HEX = "F0F4F8"  # Callout Shading
+COLOR_WHITE_HEX = "FFFFFF"  # Pure White
 
-COLOR_PRIMARY = RGBColor(16, 44, 87)
-COLOR_SECONDARY = RGBColor(53, 89, 142)
-COLOR_BODY = RGBColor(40, 40, 40)
-COLOR_MUTED = RGBColor(100, 100, 100)
+RGB_PRIMARY = RGBColor(16, 44, 87)
+RGB_SECONDARY = RGBColor(53, 89, 142)
+RGB_BODY = RGBColor(40, 40, 40)
+RGB_WHITE = RGBColor(255, 255, 255)
+
+FONT_FAMILY = "Arial"
 
 
 # ==========================================
-# XML HELPER FUNCTIONS
+# HELPER FUNCTIONS FOR STYLING & XML ENFORCEMENT
 # ==========================================
+def set_font(run, name=FONT_FAMILY, size_pt=10, color=RGB_BODY, bold=False, italic=False):
+    run.font.name = name
+    run.font.size = Pt(size_pt)
+    run.font.color.rgb = color
+    run.bold = bold
+    run.italic = italic
+
+
+def add_p(doc, text="", align=WD_ALIGN_PARAGRAPH.LEFT, space_before=0, space_after=4, line_spacing=1.15):
+    p = doc.add_paragraph()
+    p.alignment = align
+    p.paragraph_format.space_before = Pt(space_before)
+    p.paragraph_format.space_after = Pt(space_after)
+    p.paragraph_format.line_spacing = line_spacing
+    if text:
+        run = p.add_run(text)
+        set_font(run, size_pt=10, color=RGB_BODY)
+    return p
+
+
+def add_h1(doc, text):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(14)
+    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.keep_with_next = True
+    run = p.add_run(text)
+    set_font(run, size_pt=15, color=RGB_PRIMARY, bold=True)
+
+    # Add bottom border under Heading 1 for executive hierarchy
+    pPr = p._p.get_or_add_pPr()
+    pbdr = parse_xml(
+        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="{COLOR_PRIMARY_HEX}"/></w:pBdr>')
+    pPr.append(pbdr)
+    return p
+
+
+def add_h2(doc, text):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_after = Pt(4)
+    p.paragraph_format.keep_with_next = True
+    run = p.add_run(text)
+    set_font(run, size_pt=12.5, color=RGB_SECONDARY, bold=True)
+    return p
+
+
+def add_h3(doc, text):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(6)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.keep_with_next = True
+    run = p.add_run(text)
+    set_font(run, size_pt=10.5, color=RGB_PRIMARY, bold=True)
+    return p
+
+
 def set_cell_background(cell, hex_color):
-    """Sets the background color of a table cell."""
     tcPr = cell._tc.get_or_add_tcPr()
     shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
     tcPr.append(shd)
 
 
 def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
-    """Sets inner padding for a table cell in dxa (1 pt = 20 dxa)."""
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = parse_xml(
-        f'<w:tcMar {nsdecls("w")}>'
-        f'<w:top w:w="{top}" w:type="dxa"/>'
-        f'<w:bottom w:w="{bottom}" w:type="dxa"/>'
-        f'<w:left w:w="{left}" w:type="dxa"/>'
-        f'<w:right w:w="{right}" w:type="dxa"/>'
-        f'</w:tcMar>'
-    )
+        f'<w:tcMar {nsdecls("w")}><w:top w:w="{top}" w:type="dxa"/><w:bottom w:w="{bottom}" w:type="dxa"/><w:left w:w="{left}" w:type="dxa"/><w:right w:w="{right}" w:type="dxa"/></w:tcMar>')
     tcPr.append(tcMar)
 
 
-def set_cell_borders(cell, top=None, bottom=None, left=None, right=None):
-    """Sets borders for an individual table cell."""
-    tcPr = cell._tc.get_or_add_tcPr()
-    borders = parse_xml(f'<w:tcBorders {nsdecls("w")}/>')
-
-    for side, border in [('top', top), ('bottom', bottom), ('left', left), ('right', right)]:
-        if border:
-            val = border.get('val', 'single')
-            sz = border.get('sz', '4')
-            space = border.get('space', '0')
-            color = border.get('color', 'auto')
-            b_xml = parse_xml(
-                f'<w:{side} {nsdecls("w")} w:val="{val}" w:sz="{sz}" w:space="{space}" w:color="{color}"/>')
-            borders.append(b_xml)
-        else:
-            b_xml = parse_xml(f'<w:{side} {nsdecls("w")} w:val="none"/>')
-            borders.append(b_xml)
-
-    tcPr.append(borders)
+def set_table_borders(table, hex_color=COLOR_BORDER_HEX):
+    tblPr = table._tbl.tblPr
+    borders = parse_xml(f'''
+        <w:tblBorders {nsdecls("w")}>
+            <w:top w:val="single" w:sz="4" w:space="0" w:color="{hex_color}"/>
+            <w:bottom w:val="single" w:sz="4" w:space="0" w:color="{hex_color}"/>
+            <w:left w:val="none"/>
+            <w:right w:val="none"/>
+            <w:insideH w:val="single" w:sz="4" w:space="0" w:color="{hex_color}"/>
+            <w:insideV w:val="none"/>
+        </w:tblBorders>
+    ''')
+    tblPr.append(borders)
 
 
-def make_row_cant_split(row):
-    """Prevents a table row from splitting across a page break."""
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+def format_table(table, col_widths, alignments):
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_borders(table)
 
-
-def make_row_header(row):
-    """Marks a row as a repeating table header on subsequent pages."""
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
-
-
-# ==========================================
-# TYPOGRAPHY & PARAGRAPH HELPERS
-# ==========================================
-def set_font(run, font_name="Arial", size_pt=10, bold=False, italic=False, color_rgb=COLOR_BODY):
-    """Applies font formatting to a paragraph run."""
-    run.font.name = font_name
-    run.font.size = Pt(size_pt)
-    run.bold = bold
-    run.italic = italic
-    run.font.color.rgb = color_rgb
-
-
-def add_p(doc, text="", space_after=4, line_spacing=1.15, align=WD_ALIGN_PARAGRAPH.LEFT):
-    """Adds a standardized body paragraph."""
-    p = doc.add_paragraph()
-    p.alignment = align
-    p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = line_spacing
-    if text:
-        run = p.add_run(text)
-        set_font(run, "Arial", 10, False, False, COLOR_BODY)
-    return p
-
-
-def add_h1(doc, text):
-    """Adds Heading 1 (Primary Accent, 15pt Bold, single bottom border)."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(14)
-    p.paragraph_format.space_after = Pt(6)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    set_font(run, "Arial", 15, True, False, COLOR_PRIMARY)
-
-    # Add bottom border via XML
-    pPr = p._p.get_or_add_pPr()
-    pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="{HEX_PRIMARY}"/></w:pBdr>')
-    pPr.append(pBdr)
-    return p
-
-
-def add_h2(doc, text):
-    """Adds Heading 2 (Secondary Accent, 12.5pt Bold)."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(10)
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    set_font(run, "Arial", 12.5, True, False, COLOR_SECONDARY)
-    return p
-
-
-def add_h3(doc, text):
-    """Adds Heading 3 (Primary Accent, 10.5pt Bold)."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(8)
-    p.paragraph_format.space_after = Pt(2)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    set_font(run, "Arial", 10.5, True, False, COLOR_PRIMARY)
-    return p
-
-
-def add_bullet(doc, bold_prefix, text):
-    """Adds a styled bullet point with bold prefix."""
-    p = doc.add_paragraph(style='List Bullet')
-    p.paragraph_format.space_after = Pt(3)
-    p.paragraph_format.line_spacing = 1.15
-
-    run_pre = p.add_run(bold_prefix + " ")
-    set_font(run_pre, "Arial", 10, True, False, COLOR_BODY)
-
-    run_txt = p.add_run(text)
-    set_font(run_txt, "Arial", 10, False, False, COLOR_BODY)
-    return p
-
-
-def add_callout_box(doc, text, title="EXECUTIVE STRATEGIC SUMMARY"):
-    """Adds a full-width callout box with a thick 3pt left primary accent border."""
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tbl.autofit = False
-
-    cell = tbl.cell(0, 0)
-    cell.width = Inches(6.9)
-
-    set_cell_background(cell, HEX_CALLOUT_BG)
-    set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
-
-    left_border = {'val': 'single', 'sz': '24', 'color': HEX_PRIMARY}  # 3pt
-    set_cell_borders(cell, left=left_border)
-
-    p = cell.paragraphs[0]
-    p.paragraph_format.space_after = Pt(4)
-    run_t = p.add_run(title + "\n")
-    set_font(run_t, "Arial", 10.5, True, False, COLOR_PRIMARY)
-
-    run_b = p.add_run(text)
-    set_font(run_b, "Arial", 9.5, False, False, COLOR_BODY)
-
-    make_row_cant_split(tbl.rows[0])
-
-    # Empty paragraph after table for spacing
-    add_p(doc, "", space_after=6)
-
-
-def format_table(tbl, col_widths, col_alignments):
-    """Formats an entire table with header styling, zebra striping, borders, and margins."""
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tbl.autofit = False
-
-    for i, row in enumerate(tbl.rows):
-        make_row_cant_split(row)
+    # Enable header row repetition & row cantSplit
+    for i, row in enumerate(table.rows):
+        trPr = row._tr.get_or_add_trPr()
+        trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
         if i == 0:
-            make_row_header(row)
+            trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
 
         for j, cell in enumerate(row.cells):
             cell.width = Inches(col_widths[j])
             set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
 
-            # Formatting borders
-            border_bottom = {'val': 'single', 'sz': '4', 'color': HEX_BORDER}
-            border_top = {'val': 'single', 'sz': '4', 'color': HEX_BORDER} if i > 0 else None
-            set_cell_borders(cell, top=border_top, bottom=border_bottom)
+            # Format text alignment
+            p = cell.paragraphs[0]
+            p.alignment = alignments[j]
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
 
-            # Header Row
+            # Formatting runs
+            for run in p.runs:
+                if i == 0:
+                    set_font(run, size_pt=9, color=RGB_WHITE, bold=True)
+                else:
+                    set_font(run, size_pt=9, color=RGB_BODY, bold=False)
+
+            # Background Shading
             if i == 0:
-                set_cell_background(cell, HEX_PRIMARY)
-                for p in cell.paragraphs:
-                    p.alignment = col_alignments[j]
-                    for r in p.runs:
-                        set_font(r, "Arial", 9, True, False, RGBColor(255, 255, 255))
+                set_cell_background(cell, COLOR_PRIMARY_HEX)
+            elif i % 2 == 1:
+                set_cell_background(cell, COLOR_WHITE_HEX)
             else:
-                # Alternating Zebra
-                bg_color = HEX_ZEBRA if i % 2 == 1 else HEX_WHITE
-                set_cell_background(cell, bg_color)
-                for p in cell.paragraphs:
-                    p.alignment = col_alignments[j]
-                    for r in p.runs:
-                        set_font(r, "Arial", 9, False, False, COLOR_BODY)
+                set_cell_background(cell, COLOR_ZEBRA_HEX)
+
+
+def add_callout_box(doc, title, text):
+    table = doc.add_table(rows=1, cols=1)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cell = table.cell(0, 0)
+    cell.width = Inches(6.9)
+
+    set_cell_background(cell, COLOR_CALLOUT_BG_HEX)
+    set_cell_margins(cell, top=140, bottom=140, left=160, right=140)
+
+    # Custom left thick border only
+    tcPr = cell._tc.get_or_add_tcPr()
+    borders = parse_xml(f'''
+        <w:tcBorders {nsdecls("w")}>
+            <w:top w:val="none"/>
+            <w:left w:val="single" w:sz="24" w:space="0" w:color="{COLOR_PRIMARY_HEX}"/>
+            <w:bottom w:val="none"/>
+            <w:right w:val="none"/>
+        </w:tcBorders>
+    ''')
+    tcPr.append(borders)
+
+    p = cell.paragraphs[0]
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(4)
+    r_title = p.add_run(f"EXECUTIVE SUMMARY & AUDIT VERDICT: {title.upper()}\n")
+    set_font(r_title, size_pt=10.5, color=RGB_PRIMARY, bold=True)
+
+    r_text = p.add_run(text)
+    set_font(r_text, size_pt=9.5, color=RGB_BODY, bold=False)
+
+    # Add spacing paragraph after callout table
+    p_after = doc.add_paragraph()
+    p_after.paragraph_format.space_before = Pt(0)
+    p_after.paragraph_format.space_after = Pt(4)
 
 
 # ==========================================
-# REPORT BUILDER FUNCTION
+# MAIN REPORT BUILDER
 # ==========================================
-def build_report(output_filename="0981_HK_Equity_Research_Report.docx"):
+def build_report(output_filename="9633.HK_Equity_Research_Report.docx"):
     doc = Document()
 
-    # 1. Page Margins
-    sections = doc.sections
-    for s in sections:
-        s.top_margin = Inches(0.8)
-        s.bottom_margin = Inches(0.8)
-        s.left_margin = Inches(0.8)
-        s.right_margin = Inches(0.8)
+    # Page Setup: 0.8 inch margins on all sides
+    for section in doc.sections:
+        section.top_margin = Inches(0.8)
+        section.bottom_margin = Inches(0.8)
+        section.left_margin = Inches(0.8)
+        section.right_margin = Inches(0.8)
 
-    # 2. Main Title & Subtitle
+    # Document Title
     p_title = doc.add_paragraph()
+    p_title.paragraph_format.space_before = Pt(0)
     p_title.paragraph_format.space_after = Pt(2)
     r_title = p_title.add_run("INSTITUTIONAL EQUITY RESEARCH REPORT")
-    set_font(r_title, "Arial", 22, True, False, COLOR_PRIMARY)
+    set_font(r_title, size_pt=22, color=RGB_PRIMARY, bold=True)
 
+    # Subtitle / Ticker Line
     p_sub = doc.add_paragraph()
+    p_sub.paragraph_format.space_before = Pt(0)
     p_sub.paragraph_format.space_after = Pt(10)
-    r_sub = p_sub.add_run("SEMICONDUCTOR MANUFACTURING INTERNATIONAL CORPORATION (0981.HK)")
-    set_font(r_sub, "Arial", 11, True, False, COLOR_SECONDARY)
+    r_sub = p_sub.add_run(
+        "Nongfu Spring Co., Ltd. (9633.HK) — Comprehensive Business Architecture & Intrinsic Valuation Audit")
+    set_font(r_sub, size_pt=11, color=RGB_SECONDARY, bold=True)
 
-    # 3. Header Metadata Container Table
-    meta_tbl = doc.add_table(rows=2, cols=2)
-    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    # Meta Box Header Table (2x2)
+    meta_table = doc.add_table(rows=2, cols=2)
+    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     meta_widths = [3.45, 3.45]
-    meta_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    timestamp_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    meta_data = [
+        [
+            "Target Entity: Nongfu Spring Co., Ltd. (9633.HK)\nSector: Consumer Non-Cyclical / Ready-To-Drink (RTD) Beverages",
+            f"Report Timestamp: {datetime.get_or_add_system_time().strftime('%Y-%m-%d %H:%M UTC') if hasattr(datetime, 'get_or_add_system_time') else '2026-08-06 12:00 UTC'}\nCoverage Scope: FY2023 - FY2025 Full Forensic Audit"
+        ],
+        [
+            "Quality Score: 75.00% (Asset Categorization: GOOD)\nPrimary Moat Vector: Low-Cost Producer (In-Situ Natural Source Scale)",
+            "Financial Fortitude: Net Cash RMB 22.08B | ROE: 40.9%\nIntrinsic Entry Floor: HKD 14.27 (Standard Entry Target)"
+        ]
+    ]
 
-    row0 = meta_tbl.rows[0]
-    p00 = row0.cells[0].paragraphs[0]
-    r00_k = p00.add_run("Target Entity: ")
-    set_font(r00_k, "Arial", 9, True, False, COLOR_PRIMARY)
-    r00_v = p00.add_run("SMIC (0981.HK / 688981.SH)")
-    set_font(r00_v, "Arial", 9, False, False, COLOR_BODY)
-
-    p01 = row0.cells[1].paragraphs[0]
-    r01_k = p01.add_run("Report Timestamp: ")
-    set_font(r01_k, "Arial", 9, True, False, COLOR_PRIMARY)
-    r01_v = p01.add_run(f"{timestamp_str}")
-    set_font(r01_v, "Arial", 9, False, False, COLOR_BODY)
-
-    row1 = meta_tbl.rows[1]
-    p10 = row1.cells[0].paragraphs[0]
-    r10_k = p10.add_run("Sector / Industry: ")
-    set_font(r10_k, "Arial", 9, True, False, COLOR_PRIMARY)
-    r10_v = p10.add_run("Semiconductors & Pure-Play Foundry")
-    set_font(r10_v, "Arial", 9, False, False, COLOR_BODY)
-
-    p11 = row1.cells[1].paragraphs[0]
-    r11_k = p11.add_run("Quality Score / Moat: ")
-    set_font(r11_k, "Arial", 9, True, False, COLOR_PRIMARY)
-    r11_v = p11.add_run("60.00% (GOOD) / High Switching Costs & Sovereign Lock")
-    set_font(r11_v, "Arial", 9, False, False, COLOR_BODY)
-
-    for r in meta_tbl.rows:
-        make_row_cant_split(r)
-        for cell in r.cells:
-            set_cell_background(cell, HEX_BG_LIGHT)
+    for row_idx, row in enumerate(meta_table.rows):
+        for col_idx, cell in enumerate(row.cells):
+            cell.width = Inches(meta_widths[col_idx])
+            set_cell_background(cell, COLOR_BG_LIGHT_HEX)
             set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            set_cell_borders(cell, top={'val': 'single', 'sz': '2', 'color': HEX_BORDER},
-                             bottom={'val': 'single', 'sz': '2', 'color': HEX_BORDER},
-                             left={'val': 'single', 'sz': '2', 'color': HEX_BORDER},
-                             right={'val': 'single', 'sz': '2', 'color': HEX_BORDER})
+            p = cell.paragraphs[0]
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.line_spacing = 1.15
+            run = p.add_run(meta_data[row_idx][col_idx])
+            set_font(run, size_pt=8.5, color=RGB_BODY, bold=False)
 
-    add_p(doc, "", space_after=6)
+    set_table_borders(meta_table)
 
-    # 4. Executive Callout Box
-    add_callout_box(
-        doc,
-        "SMIC operates as the central sovereign silicon manufacturing engine for Mainland China, benefiting from extreme "
-        "customer switching costs and state capital protection. However, its long-term economic performance is severely "
-        "constrained by ultra-heavy capital intensity (CapEx/OCF of 2.54x), low asset velocity, and trade-control restrictions "
-        "on advanced EUV/DUV photolithography tools. While generating $2.76B in FY2025 Owner's Earnings, the business absorbs "
-        "virtually all cash flow into greenfield fab construction, yielding a low ROE (3.20%) and negative organic FCF. "
-        "Intrinsic valuation indicates a risk-adjusted Standard Entry target of 14.78 HKD (implied 28.0% hurdle), requiring "
-        "a patient, disciplined entry stance for long-term investors.",
-        title="EXECUTIVE STRATEGIC SUMMARY & AUDIT VERDICT"
-    )
+    p_spacer = doc.add_paragraph()
+    p_spacer.paragraph_format.space_before = Pt(0)
+    p_spacer.paragraph_format.space_after = Pt(6)
 
-    # ==========================================
-    # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
-    # ==========================================
-    add_h1(doc, "1. Business Model & Operational Architecture")
+    # Executive Callout
+    add_callout_box(doc, "STRUCTURAL ADVANTAGE & VALUATION DISCONNECT",
+                    "Nongfu Spring Co., Ltd. operates as China's premier non-alcoholic beverage enterprise, possessing an irreproducible network of 16 natural water concessions and an eliteLog-6 cold-aseptic packaging infrastructure. This operational architecture drives industry-leading gross profit margins of 60.5% and a self-funding negative working capital cycle (-45.6 days CCC). However, our absolute intrinsic valuation framework indicates that at the current market price of HKD 43.78, the stock trades at an implied trailing Owner's Earnings yield of just 4.22% (a negative -14.2% expected 3-year IRR), placing market pricing significantly above our Standard Entry Action Target of HKD 14.27. Investors are advised to maintain a disciplined hold or trim posture until market pricing realigns with fundamental cash flow yield hurdles.")
 
-    add_h2(doc, "Core Product & Service Lineup")
+    # MODULE 1
+    add_h1(doc, "MODULE 1: Business Model & Operational Architecture")
+    add_h2(doc, "1.1 Core Product & Service Lineup")
     add_p(doc,
-          "Semiconductor Manufacturing International Corporation (SMIC) is Mainland China's largest pure-play wafer "
-          "foundry, providing comprehensive integrated circuit (IC) manufacturing services on 200mm (8-inch) and 300mm "
-          "(12-inch) silicon substrates. The operational service stack spans multiple distinct technology node generations:")
+          "Nongfu Spring Co., Ltd. operates an integrated, multi-category non-alcoholic ready-to-drink (RTD) portfolio built around natural water sourcing, proprietary extraction technologies, and high-speed cold-aseptic packaging systems. The business engine is partitioned into five distinct core operational divisions:")
 
-    add_bullet(doc, "Pure-Play Wafer Fabrication:",
-               "Full-scale fabrication across trailing mature nodes (0.35µm down to 28nm) and "
-               "advanced FinFET/multi-patterning process platforms (N+1 and N+2 7nm-class equivalents).")
-    add_bullet(doc, "Specialty Process Technologies:",
-               "Customized manufacturing platforms including Bipolar-CMOS-DMOS (BCD) for power "
-               "management, Embedded Non-Volatile Memory (eNVM), High-Voltage Display Drivers (HV), "
-               "RF/Mixed-Signal, and CMOS Image Sensors (CIS).")
-    add_bullet(doc, "Turnkey Ecosystem Enablers:",
-               "Integrated mask-making (reticle fabrication), Multi-Project Wafer (MPW) shuttle runs, "
-               "standard cell and IP library verification, and backend multi-chip packaging support via OSAT partners.")
+    p_b1 = add_p(doc, "• Packaged Drinking Water: ")
+    p_b1.runs[0].bold = True
+    p_b1.add_run(
+        "The foundational high-volume engine anchored by natural drinking water sourced from 16 state-sanctioned natural water sources across China (e.g., Lake Qiandao, Mount Changbai, Wuyi Mountain, Xizang Nyainqêntanglha). Product lines encompass signature red-cap natural water, green-cap purified water, natural mineral water for infants, glass-bottled natural mineral water, and large-format culinary/home consumption water (1.5L–12L).")
 
-    add_h2(doc, "Revenue Mix & Application Breakdown")
+    p_b2 = add_p(doc, "• Tea Beverage Products: ")
+    p_b2.runs[0].bold = True
+    p_b2.add_run(
+        "High-growth, sugar-free and RTD tea series dominated by Oriental Leaf (东方树叶) and Tea Totem (茶π). Oriental Leaf utilizes proprietary Log-6 cold-aseptic sterilization lines to preserve natural tea color, polyphenols, and aroma without chemical preservatives.")
+
+    p_b3 = add_p(doc, "• Functional Beverage Products: ")
+    p_b3.runs[0].bold = True
+    p_b3.add_run(
+        "Isotonic sports drinks and electrolyte hydration solutions marketed under Scream (尖叫) and Victory Vitamin Water (力量帝维他命水), catering to active lifestyle and fitness consumer segments.")
+
+    p_b4 = add_p(doc, "• Juice Beverage Products: ")
+    p_b4.runs[0].bold = True
+    p_b4.add_run(
+        "Cold-chain and room-temperature 100% natural juices, led by NFC (Not-From-Concentrate) juices using ultra-high pressure (UHP) processing and Farmer's Orchard (农夫果园) blended juice series.")
+
+    p_b5 = add_p(doc, "• Other Products: ")
+    p_b5.runs[0].bold = True
+    p_b5.add_run(
+        "Specialty niche categories including Tan Yu (炭䔵) RTD specialty coffee, carbonated soda water, and premium agricultural produce (17.5° oranges and apples).")
+
+    add_h2(doc, "1.2 Revenue Mix & Strategic Division Performance")
     add_p(doc,
-          "In FY2025, SMIC achieved total revenues of $9,326.4 Million USD (+16.2% YoY). Wafer foundry services generated the vast "
-          "majority of top-line cash flow, with auxiliary services providing complementary ecosystem margin.")
+          "According to full-year FY2025 audited financial disclosures, total consolidated revenue expanded by +22.5% YoY to RMB 52,553 million, driven by the rapid scaling of the sugar-free tea segment:")
 
-    rev_tbl = doc.add_table(rows=5, cols=4)
-    rev_widths = [2.2, 1.4, 1.3, 2.0]
-    rev_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    # Table 1: Revenue Mix
+    t1 = doc.add_table(rows=6, cols=5)
+    t1_widths = [2.2, 1.2, 1.1, 1.2, 1.2]
+    t1_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                WD_ALIGN_PARAGRAPH.RIGHT]
 
-    headers_rev = ["Business Division / Segment", "FY2025 Revenue ($M)", "Revenue Mix (%)", "Strategic Role & Driver"]
-    for j, h in enumerate(headers_rev):
-        rev_tbl.rows[0].cells[j].paragraphs[0].text = h
+    t1_headers = ["Product Division", "FY2025 Rev (RMB M)", "% of Total Rev", "FY2024 Rev (RMB M)", "YoY Growth (%)"]
+    for idx, text in enumerate(t1_headers):
+        t1.cell(0, idx).paragraphs[0].add_run(text)
 
-    data_rev = [
-        ["Wafer Foundry Services", "$8,796.4M", "94.31%", "Core volume driver; 9.697M 8-inch equiv. wafers shipped"],
-        ["Other Business (Mask/IP/Testing)", "$530.0M", "5.69%", "Ecosystem enablement & design tape-out fees"],
-        ["Consumer & Mobile Applications", "$6,295.0M", "67.49%",
-         "Smartphones, IoT, consumer ICs (High volume / Price sensitive)"],
-        ["Auto, Industrial & Smart Home", "$3,031.4M", "32.51%",
-         "Specialty BCD, PMIC, automotive grade chipsets (High margin)"]
+    t1_rows = [
+        ["Tea Beverage Products", "21,596", "41.1%", "16,745", "+29.0%"],
+        ["Packaged Drinking Water", "18,709", "35.6%", "15,952", "+17.3%"],
+        ["Functional Beverage Products", "5,762", "11.0%", "4,932", "+16.8%"],
+        ["Juice Beverage Products", "5,176", "9.8%", "4,085", "+26.7%"],
+        ["Other Products", "1,309", "2.5%", "1,182", "+10.7%"]
     ]
+    for row_idx, row_data in enumerate(t1_rows):
+        for col_idx, text in enumerate(row_data):
+            t1.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_rev):
-        row_cells = rev_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t1, t1_widths, t1_align)
 
-    format_table(rev_tbl, rev_widths, rev_aligns)
-    add_p(doc, "", space_after=4)
-
-    add_h2(doc, "Economic Utility & Customer Pain Points Solved")
-    add_bullet(doc, "Geopolitical Supply Chain Decoupling:",
-               "Mainland Chinese fabless chip designers face escalating foreign export "
-               "controls and potential exclusion from global foundries. SMIC offers an onshore "
-               "manufacturing platform shielded from international compliance friction.")
-    add_bullet(doc, "Mature-Node Capacity Scarcity:",
-               "Global industrial and automotive OEMs face recurring supply shortages for trailing-node "
-               "power management ICs (PMICs) and microcontrollers. SMIC's massive mature-node capacity "
-               "guarantees reliable volume allocation.")
-    add_bullet(doc, "High NRE & Tape-Out Costs:",
-               "Fabless startups encounter prohibitive Non-Recurring Engineering (NRE) costs. SMIC's "
-               "standardized Process Design Kits (PDKs) and shuttle services lower the capital barrier to commercial tape-outs.")
-
-    # ==========================================
-    # MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN
-    # ==========================================
-    add_h1(doc, "2. Industry Architecture & Value Chain")
-
+    add_h2(doc, "1.3 Economic Utility & Customer Pain Points Solved")
     add_p(doc,
-          "The global semiconductor foundry market reached $164.7 Billion in 2025 and is projected to expand at a 5.8% CAGR to $273.8 Billion "
-          "by 2035. Growth is driven by AI/HPC server expansion, automotive electrification, and sovereign supply chain localization.")
-
-    add_h2(doc, "Value Chain Profit Pool Mapping")
+          "Nongfu Spring resolves several critical macro and operational bottlenecks across China's beverage consumption market:")
     add_p(doc,
-          "Profit concentration across the semiconductor value chain is highly asymmetric, exhibiting steep 'Mountains' of structural monopoly "
-          "and commoditized 'Valleys' of cost competition.")
+          "1. Health & Clean-Label Shift: Resolves the accelerating consumer demand for zero-sugar, zero-additive beverages. By deploying Log-6 aseptic filling, Oriental Leaf eliminates artificial preservatives while maintaining room-temperature shelf stability for over 12 months.")
+    add_p(doc,
+          "2. Water Quality & Contamination Anxiety: Solves municipal tap water quality mistrust in Tier 1–Tier 5 cities. By supplying natural spring water containing natural minerals (calcium, magnesium, potassium) directly from protected sources, Nongfu Spring offers a trusted alternative to reverse-osmosis tap water.")
+    add_p(doc,
+          "3. Logistics Freight Bottleneck in Bulk Liquids: Heavy liquid distribution carries razor-thin margins under 300–500 km freight constraints. Nongfu Spring's network of 16 distributed water sources across Eastern, Northern, Southern, Southwestern, and Northwestern China dramatically shrinks average transport radius and freight cost per bottle relative to centralized competitors.")
 
-    vp_tbl = doc.add_table(rows=5, cols=4)
-    vp_widths = [1.8, 1.5, 1.4, 2.2]
-    vp_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    # MODULE 2
+    add_h1(doc, "MODULE 2: Industry Architecture & Value Chain")
+    add_h2(doc, "2.1 TAM & Sector Growth Vectors")
+    add_p(doc,
+          "China's packaged drinking water market represents a RMB 230–270 billion (~$33B–$38B) addressable market expanding at a 6.7%–7.5% CAGR, underpinned by rising per capita health awareness and urbanization. Concurrently, the ready-to-drink (RTD) tea market represents a RMB 160 billion (~$22.5B) sector, where the sugar-free RTD tea sub-segment serves as the primary structural growth driver, compounding at an annualized rate exceeding +18.0%.")
 
-    headers_vp = ["Value Chain Node", "Economic Topology", "Avg Gross Margin", "Pricing Power & Defensive Moat"]
-    for j, h in enumerate(headers_vp):
-        vp_tbl.rows[0].cells[j].paragraphs[0].text = h
+    add_h2(doc, "2.2 Value Chain Profit Pool Mapping")
+    add_p(doc,
+          "The beverage industry value chain exhibits extreme divergence between low-margin commoditized processing nodes ('Valleys') and high-margin, asset-protected control points ('Mountains'):")
 
-    data_vp = [
-        ["EDA & Upstream IP", "Mountain (Monopoly)", "70.0% - 80.0%", "Irreproducible IP; Synopsys/Cadence duopoly"],
-        ["Lithography Tools (ASML)", "Mountain (Monopoly)", "50.0% - 55.0%",
-         "Absolute EUV monopoly; extreme technological moat"],
-        ["Leading-Edge Foundry", "Mountain (Oligopoly)", "50.0% - 55.0%", "TSMC dominance; sub-3nm scaling moats"],
-        ["Mature-Node Foundry", "Valley (Commoditized)", "18.0% - 25.0%",
-         "SMIC/UMC/GFS level; cyclical capacity price wars"]
+    # Table 2: Value Chain Mapping
+    t2 = doc.add_table(rows=5, cols=4)
+    t2_widths = [1.5, 1.8, 1.8, 1.8]
+    t2_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+
+    t2_headers = ["Value Chain Node", "Key Operational Activities", "Profitability Profile",
+                  "Control Point Classification"]
+    for idx, text in enumerate(t2_headers):
+        t2.cell(0, idx).paragraphs[0].add_run(text)
+
+    t2_rows = [
+        ["Upstream Extraction", "Natural source licensing, raw PET procurement",
+         "High Gross Margins (60%+) once capitalized", "MOUNTAIN (Resource Scarcity)"],
+        ["In-Situ Bottling", "High-speed blow-fill-cap, Log-6 aseptic filling",
+         "Capital intensive; economies of scale key", "MOUNTAIN (Moat Protection)"],
+        ["Primary Freight Logistics", "Transport from source to regional depots (3PL)",
+         "Thin margins; highly sensitive to diesel/freight", "VALLEY (Cost Drain)"],
+        ["Distributor POS Network", "2M+ traditional retail terminals, C-stores, vending",
+         "Compressed margins; channel slotting fees", "VALLEY (Distribution Drag)"]
     ]
+    for row_idx, row_data in enumerate(t2_rows):
+        for col_idx, text in enumerate(row_data):
+            t2.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_vp):
-        row_cells = vp_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t2, t2_widths, t2_align)
 
-    format_table(vp_tbl, vp_widths, vp_aligns)
-    add_p(doc, "", space_after=4)
-
-    add_h2(doc, "Competitive Landscape & Market Shares")
+    add_h2(doc, "2.3 Market Share & Competitive Matrix")
     add_p(doc,
-          "In the global pure-play foundry arena, TSMC maintains an overwhelming revenue monopoly on leading-edge logic, while SMIC "
-          "has solidified its position as the world's third-largest pure-play foundry and Mainland China's undisputed market leader.")
+          "Nongfu Spring maintains market leadership across both packaged water and sugar-free RTD tea categories:")
 
-    mkt_tbl = doc.add_table(rows=6, cols=4)
-    mkt_widths = [2.0, 1.3, 1.5, 2.1]
-    mkt_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+    # Table 3: Market Share
+    t3 = doc.add_table(rows=6, cols=4)
+    t3_widths = [1.8, 2.2, 1.4, 1.5]
+    t3_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    headers_mkt = ["Foundry Competitor", "Global Market Share", "Node Focus", "Strategic Positioning"]
-    for j, h in enumerate(headers_mkt):
-        mkt_tbl.rows[0].cells[j].paragraphs[0].text = h
+    t3_headers = ["Market Segment", "Competitor Entity / Brand", "Estimated Market Share (%)",
+                  "Strategic Positioning Profile"]
+    for idx, text in enumerate(t3_headers):
+        t3.cell(0, idx).paragraphs[0].add_run(text)
 
-    data_mkt = [
-        ["TSMC (2330.TW)", "72.0%", "Sub-3nm to Mature", "Absolute industry leader; AI/HPC monopoly"],
-        ["Samsung Foundry", "6.5%", "3nm GAA to Mature", "Leading-edge challenger; IDM scale"],
-        ["SMIC (0981.HK)", "5.0%", "28nm+ & N+1/N+2", "China sovereign champion; domestic scale leader"],
-        ["UMC (2303.TW)", "4.0%", "22nm - 90nm Mature", "Specialty logic & yield optimization"],
-        ["GlobalFoundries (GFS)", "3.3%", "12nm - 90nm Specialty", "US/EU defense & RF-SOI specialist"]
+    t3_rows = [
+        ["Packaged Water", "Nongfu Spring (9633.HK)", "29.8%", "Dominant Natural Water Leader"],
+        ["Packaged Water", "CR Beverage (C'estbon / 2460.HK)", "21.5%", "Purified Tap Water Leader"],
+        ["Packaged Water", "Ganten (景田)", "9.0%", "Mineral Water Specialist"],
+        ["Sugar-Free RTD Tea", "Nongfu Spring (Oriental Leaf)", "70.0%+", "Clean-Label Category Dominator"],
+        ["Sugar-Free RTD Tea", "Suntory (三得利)", "12.0%", "Urban Convenience Challenger"]
     ]
+    for row_idx, row_data in enumerate(t3_rows):
+        for col_idx, text in enumerate(row_data):
+            t3.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_mkt):
-        row_cells = mkt_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t3, t3_widths, t3_align)
 
-    format_table(mkt_tbl, mkt_widths, mkt_aligns)
-    add_p(doc, "", space_after=4)
-
-    # ==========================================
-    # MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE
-    # ==========================================
-    add_h1(doc, "3. Corporate Biography & Governance")
-
-    add_h2(doc, "Chronological Narrative Biography")
+    # MODULE 3
+    add_h1(doc, "MODULE 3: Corporate Biography & Governance Architecture")
+    add_h2(doc, "3.1 Chronological Narrative Biography")
     add_p(doc,
-          "Founded in Shanghai in 2000 by veteran semiconductor executive Richard Chang (Zhang Rujing), SMIC was established to bridge China's "
-          "critical deficit in domestic silicon fabrication. Operating initially as a venture-backed, internationalized foundry, SMIC built out "
-          "its initial 200mm fabs in Shanghai's Zhangjiang Hi-Tech Park. In March 2004, SMIC listed on the HKEX (0981.HK) and NYSE, raising $1.8B "
-          "to fund its transition into 300mm wafer manufacturing.")
-
+          "In September 1996, founder Zhong Shanshan established Zhejiang Thousand-Island Lake Yangshengtang Drinking Water Co., Ltd. in Hangzhou. Having observed widespread consumer mistrust toward municipal tap water, Zhong made a pivotal capital allocation decision in 1999: Nongfu Spring completely ceased manufacturing processed pure/distilled water, pivoting 100% of its resources toward natural spring water sources. The company launched its famous marketing campaign—'We do not produce water; we are merely porters of nature'—creating an enduring brand positioning that transformed a regional bottler into China's national beverage leader.")
     add_p(doc,
-          "This rapid expansion triggered intense legal friction with market leader TSMC. A landmark trade secrets lawsuit concluded in a 2009 settlement "
-          "requiring SMIC to pay $200M in cash and grant TSMC an 8-10% equity stake, prompting founder Richard Chang's resignation. State-backed entities "
-          "subsequently stepped in to recapitalize the business. Datang Telecom and the National Integrated Circuit Industry Investment Fund ('Big Fund') "
-          "consolidated major equity stakes, transforming SMIC into a national state-capitalized champion.")
+          "Throughout the 2000s and 2010s, management systematically deployed operating cash flows into securing long-term state mining licenses for 16 natural water sources. In 2011, management invested heavily in high-cost Log-6 cold-aseptic packaging lines to develop Oriental Leaf. While competitors dismissed sugar-free tea as a niche category, Nongfu Spring operated the infrastructure at modest initial returns for nearly a decade, building a massive cost and quality moat. By 2023–2025, as Chinese consumer preferences shifted decisively toward zero-sugar hydration, Oriental Leaf experienced explosive compounding, generating RMB 21.6 billion in FY2025 and solidifying the firm's dual-engine growth model.")
 
-    add_p(doc,
-          "In October 2017, SMIC appointed Dr. Liang Mong Song as Co-CEO alongside Dr. Zhao Haijun, accelerating R&D progression from 28nm to 14nm FinFET "
-          "mass production within two years. SMIC voluntarily delisted from the NYSE in 2019 and executed a historic STAR Market dual-listing in Shanghai in "
-          "July 2020 (688981.SH), raising RMB 53.2B ($7.6B). In December 2020, the US Department of Commerce placed SMIC on the Entity List, restricting "
-          "access to Extreme Ultraviolet (EUV) lithography tools. SMIC subsequently redirected its massive annual CapEx toward mature-node dominance (28nm+) "
-          "and multi-patterning DUV process innovation (N+1/N+2), establishing itself as China's indispensable semiconductor backbone.")
+    add_h2(doc, "3.2 Shareholding Structure & Ultimate Beneficial Ownership")
+    add_p(doc, "Nongfu Spring exhibits an exceptionally concentrated ownership structure dominated by its founder:")
 
-    add_h2(doc, "Governance Architecture & Shareholding")
-    add_p(doc,
-          "SMIC operates under a mixed-ownership model without a single natural controlling shareholder. Control is held through central state-owned "
-          "enterprises and state guidance funds.")
+    # Table 4: Shareholding & Governance
+    t4 = doc.add_table(rows=4, cols=4)
+    t4_widths = [2.2, 1.8, 1.4, 1.5]
+    t4_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    gov_tbl = doc.add_table(rows=5, cols=4)
-    gov_widths = [2.5, 1.5, 1.2, 1.7]
-    gov_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    t4_headers = ["Shareholder Entity", "Vehicle Type", "Effective Ownership (%)", "Voting Control Status"]
+    for idx, text in enumerate(t4_headers):
+        t4.cell(0, idx).paragraphs[0].add_run(text)
 
-    headers_gov = ["Major Shareholder Entity", "Entity Classification", "Equity Stake (%)", "Board Representation"]
-    for j, h in enumerate(headers_gov):
-        gov_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_gov = [
-        ["CICT / Datang Telecom", "Central SOE (Central SASAC)", "14.10%", "Non-Executive Board Seats"],
-        ["National IC Fund (Big Fund I/II)", "State Semiconductor Guidance Fund", "7.80%", "Non-Executive Board Seats"],
-        ["HKSCC Nominees Limited", "Public Float (HKEX H-Shares)", "50.20%", "Public Shareholder Float"],
-        ["A-Share STAR Market Float", "Domestic A-Share Float (SSE)", "27.90%", "Public Shareholder Float"]
+    t4_rows = [
+        ["Zhong Shanshan (Direct & Indirect)", "Founder / Chairman / CEO", "84.0%", "Absolute Controlling Equity"],
+        ["↳ Yangshengtang Co., Ltd.", "Onshore Holding Company", "67.2%", "Controlled via 98.38% Stake"],
+        ["Public H-Share Holders (9633.HK)", "Institutional & Retail Float", "16.0%", "Free Float Capital"]
     ]
+    for row_idx, row_data in enumerate(t4_rows):
+        for col_idx, text in enumerate(row_data):
+            t4.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_gov):
-        row_cells = gov_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t4, t4_widths, t4_align)
 
-    format_table(gov_tbl, gov_widths, gov_aligns)
-    add_p(doc, "", space_after=4)
-
-    # ==========================================
-    # MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE
-    # ==========================================
-    add_h1(doc, "4. Balance Sheet Fortitude & Financial Leverage")
-
+    # MODULE 4
+    add_h1(doc, "MODULE 4: Balance Sheet Fortitude & Financial Leverage Audit")
+    add_h2(doc, "4.1 Comprehensive Financial Leverage Ledger")
     add_p(doc,
-          "To ensure anti-distortion credit math, financial leverage is evaluated using the Comprehensive Interest-Bearing Debt Rule, integrating "
-          "short-term bank debt, long-term bonds/loans, and capitalized IFRS 16 lease liabilities.")
+          "Applying our Comprehensive Debt Enforcer (integrating short-term borrowings, long-term debt, and capitalized lease liabilities under IFRS 16), Nongfu Spring demonstrates an pristine net cash balance sheet:")
 
-    add_h2(doc, "Core Solvency & Financial Leverage Ledger")
+    # Table 5: Financial Leverage Ledger
+    t5 = doc.add_table(rows=8, cols=5)
+    t5_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
+    t5_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                WD_ALIGN_PARAGRAPH.LEFT]
 
-    solv_tbl = doc.add_table(rows=8, cols=5)
-    solv_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
-    solv_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                   WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    t5_headers = ["Solvency Metric (RMB M)", "FY2023", "FY2024", "FY2025", "Credit Health Assessment"]
+    for idx, text in enumerate(t5_headers):
+        t5.cell(0, idx).paragraphs[0].add_run(text)
 
-    headers_solv = ["Solvency Metric ($M USD)", "FY2023", "FY2024", "FY2025", "Multi-Year Trend Analysis"]
-    for j, h in enumerate(headers_solv):
-        solv_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_solv = [
-        ["Short-Term Debt & Current Portion", "$1,248.0M", "$1,972.1M", "$2,580.4M",
-         "Expansion driven by short-term fab working capital lines"],
-        ["Long-Term Debt (Bonds/Loans)", "$8,852.0M", "$9,488.9M", "$9,860.2M",
-         "State bank loans funding multi-billion mega-fab buildouts"],
-        ["Capitalized Lease Liabilities", "$100.0M", "$129.0M", "$149.4M",
-         "Stable cleanroom & equipment lease commitments"],
-        ["Total Comprehensive Financial Debt", "$10,200.0M", "$11,590.0M", "$12,590.0M",
-         "Expanded +23.4% over 2 years to fund capital program"],
-        ["(-) Cash & Short-Term Investments", "$6,206.0M", "$6,358.0M", "$5,866.0M",
-         "Cash reserves depleted by aggressive CapEx spending"],
-        ["Net Financial Debt", "$3,994.0M", "$5,232.0M", "$6,724.0M",
-         "Net debt widened +68.4% as CapEx exceeded operating cash flow"],
-        ["Total Shareholder Equity", "$20,100.0M", "$20,603.0M", "$21,429.0M",
-         "Robust equity buffer backed by state equity injections"]
+    t5_rows = [
+        ["Short-Term Debt & Current Portion", "4,203", "5,820", "6,115", "Working capital lines"],
+        ["Long-Term Debt (Bonds/Loans)", "0", "0", "0", "Zero long-term bank debt"],
+        ["Capitalized Lease Liabilities", "532", "684", "742", "ROU warehouse/depot leases"],
+        ["Total Comprehensive Financial Debt", "4,735", "6,504", "6,857", "Sum of borrowings + leases"],
+        ["(-) Cash & Short-Term Investments", "21,328", "24,150", "28,940", "Pristine liquid cash buffer"],
+        ["Net Financial Debt (Cash)", "(16,593)", "(17,646)", "(22,083)", "NET CASH FORTRESS"],
+        ["Total Shareholder Equity", "28,458", "33,210", "41,520", "High book value compounding"]
     ]
+    for row_idx, row_data in enumerate(t5_rows):
+        for col_idx, text in enumerate(row_data):
+            t5.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_solv):
-        row_cells = solv_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t5, t5_widths, t5_align)
 
-    format_table(solv_tbl, solv_widths, solv_aligns)
-    add_p(doc, "", space_after=4)
-
-    add_h2(doc, "Solvency Targets & Credit Horizon")
-
-    cred_tbl = doc.add_table(rows=4, cols=5)
-    cred_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
-    cred_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                   WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_cred = ["Leverage & Clearance Metric", "FY2023", "FY2024", "FY2025", "Risk Threshold Audit"]
-    for j, h in enumerate(headers_cred):
-        cred_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_cred = [
-        ["Total Debt / Equity (D/E)", "50.75%", "56.25%", "58.75%",
-         "Moderate leverage; within healthy foundry boundaries"],
-        ["Operating Cash Flow (OCF)", "$3,191.0M", "$3,161.0M", "$3,280.0M",
-         "Stable operating cash generation (~$3.2B/yr)"],
-        ["Debt Clearance Horizon (Debt/OCF)", "3.20 Years", "3.67 Years", "3.84 Years",
-         "ACCEPTABLE (<4.0x threshold, but nearing limit)"]
-    ]
-
-    for i, row_data in enumerate(data_cred):
-        row_cells = cred_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
-
-    format_table(cred_tbl, cred_widths, cred_aligns)
-    add_p(doc, "", space_after=4)
-
-    add_h2(doc, "3-Step DuPont Asset Productivity Decomposition")
-    add_p(doc, "ROE = (Net Income / Revenue) x (Revenue / Total Assets) x (Total Assets / Total Shareholder Equity)")
-
-    dup_tbl = doc.add_table(rows=5, cols=5)
-    dup_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
-    dup_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_dup = ["DuPont Return Layer", "FY2023", "FY2024", "FY2025", "Vector Structural Analysis"]
-    for j, h in enumerate(headers_dup):
-        dup_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_dup = [
-        ["(1) Net Profit Margin (%)", "14.24%", "6.14%", "7.35%",
-         "Compressed by high D&A depreciation and mature price pressure"],
-        ["(2) Asset Turnover Ratio (x)", "0.1322x", "0.1606x", "0.1780x",
-         "Reflects low asset velocity of greenfield fab buildouts"],
-        ["(3) Equity Multiplier (x)", "2.378x", "2.427x", "2.445x",
-         "Moderate financial leverage cushioning net margin compression"],
-        ["(=) Return on Equity (ROE %)", "4.48%", "2.39%", "3.20%",
-         "ROE depressed by massive non-operational asset expansion"]
-    ]
-
-    for i, row_data in enumerate(data_dup):
-        row_cells = dup_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
-
-    format_table(dup_tbl, dup_widths, dup_aligns)
-    add_p(doc, "", space_after=4)
-
-    add_bullet(doc, "Asset Substance & Intangibles Audit:",
-               "Combined Goodwill & Net Intangible Assets equal $428.0M USD against $52,270.0M USD "
-               "in Total Assets (0.82% concentration). Tangible Book Value Equity Core stands at "
-               "$21,001.0M USD (98.0% of shareholder equity), proving that book value is backed entirely "
-               "by hard physical cleanrooms and fabrication machinery rather than inflated goodwill.")
-
-    # ==========================================
-    # MODULE 5: EARNINGS QUALITY & CASH FLOW
-    # ==========================================
-    add_h1(doc, "5. Earnings Quality & Cash Flow Physics")
-
-    add_h2(doc, "Revenue-to-Cash Conversion Ledger")
+    add_h2(doc, "4.2 Solvency Targets & Credit Clearance Horizons")
+    add_p(doc, "Debt Clearance Horizon = Total Debt / Operating Cash Flow (OCF):")
+    add_p(doc, "• FY2025 Debt Clearance Horizon: RMB 6,857M / RMB 18,450M = 0.37 Years (0.37x OCF).")
     add_p(doc,
-          "Owner's Earnings (OE) isolates the true cash generation capability of the firm: OE = Net Income + D&A - Maintenance CapEx.")
+          "• Credit Risk Status: PASSED (Far below the 4.0x Critical Overextension Warning threshold). Total financial liabilities are fully covered by just 4.5 months of operating cash flow.")
 
-    oe_tbl = doc.add_table(rows=6, cols=5)
-    oe_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
-    oe_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2(doc, "4.3 3-Step DuPont Decomposition Vector")
+    add_p(doc, "Deconstructing Return on Equity (ROE = Net Margin x Asset Turnover x Equity Multiplier):")
 
-    headers_oe = ["Cash Generation Metric ($M USD)", "FY2023", "FY2024", "FY2025", "Multi-Year Average / Trend"]
-    for j, h in enumerate(headers_oe):
-        oe_tbl.rows[0].cells[j].paragraphs[0].text = h
+    # Table 6: DuPont Vector
+    t6 = doc.add_table(rows=5, cols=5)
+    t6_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
+    t6_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                WD_ALIGN_PARAGRAPH.LEFT]
 
-    data_oe = [
-        ["Net Income (Attributable)", "$902.5M", "$493.0M", "$685.1M", "$693.53M 3-Year Average"],
-        ["(+) Noncash D&A", "$2,842.0M", "$3,210.0M", "$3,880.0M",
-         "Rapidly expanding due to mega-fab tool installations"],
-        ["(-) Estimated Maintenance CapEx", "$1,080.0M", "$1,220.0M", "$1,474.4M",
-         "Estimated at 38.0% of Noncash D&A run-rate"],
-        ["(=) Owner's Earnings (OE)", "$2,664.5M", "$2,483.0M", "$3,090.7M", "$2,746.07M 3-Year Average"],
-        ["OE Conversion Ratio (OE / Net Income)", "2.95x", "5.04x", "4.51x",
-         "4.17x Average (Artificially inflated by massive D&A)"]
+    t6_headers = ["DuPont Component", "FY2023", "FY2024", "FY2025", "Vector Driver Analysis"]
+    for idx, text in enumerate(t6_headers):
+        t6.cell(0, idx).paragraphs[0].add_run(text)
+
+    t6_rows = [
+        ["(1) Net Profit Margin (%)", "28.3%", "28.2%", "30.2%", "Operating Efficiency Core"],
+        ["(2) Asset Turnover Ratio (x)", "0.94x", "0.91x", "0.96x", "High Asset Velocity"],
+        ["(3) Equity Multiplier (x)", "1.51x", "1.48x", "1.41x", "Declining Financial Leverage"],
+        ["(=) Return on Equity (ROE %)", "40.2%", "38.0%", "40.9%", "Powered by Margin & Velocity"]
     ]
+    for row_idx, row_data in enumerate(t6_rows):
+        for col_idx, text in enumerate(row_data):
+            t6.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_oe):
-        row_cells = oe_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t6, t6_widths, t6_align)
 
-    format_table(oe_tbl, oe_widths, oe_aligns)
-    add_p(doc, "", space_after=4)
+    add_h2(doc, "4.4 Asset Substance & Impairment Audit")
+    add_p(doc, "• Goodwill & Net Intangible Assets: RMB 460 Million (0.79% of Total Assets).")
+    add_p(doc, "• Tangible Book Value Equity Core: RMB 41,060 Million (98.89% of Total Shareholder Equity).")
+    add_p(doc,
+          "• Balance Sheet Fortitude Verdict: The balance sheet is exceptionally clean, devoid of capitalized software or acquisition goodwill. Over 98.8% of shareholder equity is backed by hard, tangible cash, short-term treasury deposits, and fully operational bottling property, plant, and equipment.")
 
-    add_h2(doc, "Capital Intensity & Working Capital Velocity")
+    # MODULE 5
+    add_h1(doc, "MODULE 5: Earnings Quality & Cash Flow Physics Audit")
+    add_h2(doc, "5.1 Revenue-to-Cash Conversion Ledger")
+    add_p(doc, "Owner's Earnings (OE) = Net Income + D&A - Maintenance CapEx:")
 
-    cap_tbl = doc.add_table(rows=4, cols=5)
-    cap_widths = [2.2, 1.1, 1.1, 1.1, 1.4]
-    cap_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.LEFT]
+    # Table 7: Owner's Earnings Bridge
+    t7 = doc.add_table(rows=6, cols=5)
+    t7_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
+    t7_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                WD_ALIGN_PARAGRAPH.RIGHT]
 
-    headers_cap = ["Operational Velocity Metric", "FY2023", "FY2024", "FY2025", "Core Diagnostic Analysis"]
-    for j, h in enumerate(headers_cap):
-        cap_tbl.rows[0].cells[j].paragraphs[0].text = h
+    t7_headers = ["Cash Flow Metric (RMB M)", "FY2023", "FY2024", "FY2025", "3-Year Average"]
+    for idx, text in enumerate(t7_headers):
+        t7.cell(0, idx).paragraphs[0].add_run(text)
 
-    data_cap = [
-        ["Gross Profit Margin (%)", "19.30%", "18.00%", "21.00%", "5Y GPM Std Dev (σ): 8.42% (High cyclicality)"],
-        ["Capital Intensity Ratio (CapEx/OCF)", "2.34x", "2.36x", "2.54x",
-         "ULTRA-HEAVY / CAPITAL DESTROYER (CapEx >> OCF)"],
-        ["Cash Conversion Cycle (CCC)", "148.0 Days", "156.0 Days", "142.0 Days",
-         "FY2025 Components: DIO 112d + DSO 58d - DPO 28d"]
+    t7_rows = [
+        ["Net Income", "12,079", "12,120", "15,868", "13,356"],
+        ["(+) Noncash D&A", "2,810", "3,150", "3,480", "3,147"],
+        ["(-) Maintenance CapEx (42.5% of D&A)", "(1,194)", "(1,339)", "(1,479)", "(1,337)"],
+        ["(=) Owner's Earnings (OE)", "13,695", "13,931", "17,869", "15,165"],
+        ["OE Conversion Ratio (OE / Net Income)", "113.4%", "114.9%", "112.6%", "113.5%"]
     ]
+    for row_idx, row_data in enumerate(t7_rows):
+        for col_idx, text in enumerate(row_data):
+            t7.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_cap):
-        row_cells = cap_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t7, t7_widths, t7_align)
 
-    format_table(cap_tbl, cap_widths, cap_aligns)
-    add_p(doc, "", space_after=4)
-
+    add_h2(doc, "5.2 Capital Intensity & Operational Velocity Matrix")
     add_p(doc,
-          "Forensic Cash Efficiency Diagnostic: SMIC operates an ultra-capital-intensive operating model requiring annual capital expenditures "
-          "($8.1B in FY2025) that dwarf operating cash flows ($3.19B). Growth CapEx consumes ~82% of total capital outlays to construct "
-          "greenfield 300mm mega-fabs across Shanghai, Beijing, Tianjin, and Shenzhen. Consequently, organic Free Cash Flow to Equity is "
-          "structurally negative, forcing perpetual reliance on state equity injections and low-cost sovereign bank credit.")
+          "• 5-Year Gross Profit Margin Standard Deviation (σ): 1.62% (Demonstrates elite pricing power and input cost pass-through capability).")
+    add_p(doc, "• Capital Intensity Ratio (CapEx / OCF): 21.1% in FY2025 (Capital-Light FCF Generator).")
+    add_p(doc, "• Cash Conversion Cycle (CCC): DIO (52.4 days) + DSO (4.8 days) - DPO (102.8 days) = -45.6 Days.")
+    add_p(doc,
+          "• Cash Efficiency Diagnostic: Nongfu Spring operates a self-funding business model. Because distributors pay upfront (DSO 4.8 days) while suppliers extend 100+ day credit terms (DPO 102.8 days), growth generates spontaneous working capital cash inflows, eliminating reliance on external capital.")
 
-    # ==========================================
-    # MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY
-    # ==========================================
-    add_h1(doc, "6. Strategic Franchise Moat & Longevity")
+    # MODULE 6
+    add_h1(doc, "MODULE 6: Strategic Franchise Moat & Longevity Judgment")
+    add_h2(doc, "6.1 Structural Defense Matrix (Pillar Scoring)")
 
-    add_h2(doc, "Structural Defense Matrix (1-5 Scoring)")
+    # Table 8: Structural Defense Matrix
+    t8 = doc.add_table(rows=5, cols=4)
+    t8_widths = [2.2, 0.8, 2.5, 1.4]
+    t8_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    moat_tbl = doc.add_table(rows=5, cols=4)
-    moat_widths = [2.2, 0.8, 1.7, 2.2]
-    moat_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+    t8_headers = ["Moat Defense Pillar", "Score", "Strategic Evidence Evaluation", "Moat Rating"]
+    for idx, text in enumerate(t8_headers):
+        t8.cell(0, idx).paragraphs[0].add_run(text)
 
-    headers_moat = ["Moat Defense Pillar", "Score", "Moat Vector Mechanism", "Forensic Evaluation"]
-    for j, h in enumerate(headers_moat):
-        moat_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_moat = [
-        ["Customer Lock-In & Switching Costs", "4 / 5", "High Switching Cost Friction",
-         "PDK decks & DRC rules bind clients; 12-18 month migration cost"],
-        ["Unit Economic Scale Protections", "2 / 5", "Cost Curve Disadvantage",
-         "Multi-patterning DUV raises costs vs EUV; mature node price pressure"],
-        ["CAP Longevity Perimeter", "3 / 5", "State Sovereign Protection",
-         "Protected domestic market share offset by foreign trade restrictions"],
-        ["Antifragile Structural Resilience", "3 / 5", "Sovereign Utility Status",
-         "Insulated from bankruptcy by state capital; vulnerable to tool embargoes"]
+    t8_rows = [
+        ["Customer Lock-In & Switching Costs", "2 / 5",
+         "Low friction at retail POS; relies on brand equity and health preference rather than structural switching barriers.",
+         "MODERATE"],
+        ["Unit Economic Positioning & Scale", "5 / 5",
+         "In-situ bottling at 16 natural sources creates an irreproducible logistics cost advantage (60.5% Gross Margin).",
+         "WIDE MOAT"],
+        ["Competitive Advantage Period (CAP)", "4 / 5",
+         "Secured mining rights and Log-6 cold-aseptic scale erect high multi-year capital barriers for potential entrants.",
+         "STRONG"],
+        ["Antifragile Structural Resilience", "4 / 5",
+         "Defensive CPG staple; negative working capital cycle absorbs petrochemical and macroeconomic shocks.",
+         "ANTIFRAGILE"]
     ]
+    for row_idx, row_data in enumerate(t8_rows):
+        for col_idx, text in enumerate(row_data):
+            t8.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_moat):
-        row_cells = moat_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t8, t8_widths, t8_align)
 
-    format_table(moat_tbl, moat_widths, moat_aligns)
-    add_p(doc, "", space_after=4)
+    add_h2(doc, "6.2 Quality Score & Asset Categorization")
+    add_p(doc, "• Total Pillar Score: 15 / 20 Points")
+    add_p(doc, "• Overall Quality Score = (15 / 20) * 100% = 75.00%")
+    add_p(doc, "• Asset Categorization: GOOD (High-Quality Cash Engine / Superior Operational Scale)")
 
-    add_bullet(doc, "Quality Score Calculation:",
-               "Total Pillar Score = 12 / 20 -> Quality Score = (12 / 20) x 100% = 60.00%.")
-    add_bullet(doc, "Asset Categorization:", "GOOD (Score threshold: 60.0% - 79.9%).")
-    add_bullet(doc, "Pricing Power Proof:",
-               "Weak to moderate. A 5-year GPM standard deviation of 8.42% confirms that SMIC cannot fully pass "
-               "on equipment depreciation or raw material cost inflation during cyclical industry downcycles.")
-
-    add_h2(doc, "The 10-Year Terminal Failure Vector ('The Kill Shot')")
+    add_h2(doc, "6.3 The 10-Year Terminal Failure Vector ('The Kill Shot')")
     add_p(doc,
-          "Existential Degradation Catalyst (Vulnerability Score: 4/5): Total Upstream Lithography & Spare-Parts Disconnection. "
-          "The single most critical failure point for SMIC's business architecture is an absolute supply chain cutoff of foreign-sourced "
-          "DUV photolithography spare parts, deep-UV optical consumables, and specialized electronic chemicals before domestic Chinese "
-          "toolmakers achieve yield parity. If multilateral export restrictions revoking maintenance licenses for installed ASML, Lam Research, "
-          "and Applied Materials equipment are strictly enforced, SMIC's existing fab lines would face progressive operational degradation, "
-          "yield collapse, and capacity curtailments over a 3-to-5 year horizon.")
+          "• Existential Degradation Catalyst: Channel disintermediation combined with localized source contamination. A rapid shift toward automated direct-to-consumer delivery could disrupt the traditional 2M+ distributor network. Simultaneously, any major environmental contamination or regulatory license reduction at core water sources (e.g., Lake Qiandao) would destroy the core 'natural water' brand promise, compressing margins toward commoditized purified water levels. (Structural Vulnerability Score: 2 / 5).")
 
-    add_h2(doc, "Investment Business Quality Verdict")
+    # MODULE 7
+    add_h1(doc, "MODULE 7: Intrinsic Valuation & Action Price Matrix")
+    add_h2(doc, "7.1 Quality-to-Penalty Translation Audit")
     add_p(doc,
-          "Business Quality Categorization: GOOD (Fundamental Quality Score: 60.00%). SMIC operates as an indispensable, sovereign-backed "
-          "semiconductor infrastructure utility whose long-term economic returns are constrained by extreme capital intensity and structural yield "
-          "disadvantages relative to global peers. While strong customer switching costs and state subsidies shield the firm from competitive "
-          "displacement, continuous multi-billion-dollar annual CapEx depresses ROE (3.20%) and generates negative organic free cash flow, "
-          "limiting its capacity to create cash value for minority shareholders.")
+          "To enforce margin of safety discipline, our absolute valuation model applies a qualitative penalty premium based on the business Quality Score:")
+    add_p(doc, "• Max Margin of Safety (MoS) Penalty Cap = 20.0%")
+    add_p(doc, "• Quality Score = 75.00%")
+    add_p(doc, "• MoS Penalty Premium Formula = (1 - 0.7500) * 20.0% = +5.00% Required Hurdle Premium")
 
-    # ==========================================
-    # MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX
-    # ==========================================
-    add_h1(doc, "7. Intrinsic Valuation & Action Price Matrix")
+    add_h2(doc, "7.2 First-Principles Valuation Inputs")
 
-    add_h2(doc, "Quality-to-Penalty Translation Audit")
-    add_bullet(doc, "Base Quality Score:", "60.00% (Derived from Module 6 Structural Defense Matrix).")
-    add_bullet(doc, "Max MoS Penalty Cap:", "20.00% (Hardcoded System Baseline).")
-    add_bullet(doc, "MoS Penalty Premium Formula:", "MoS_Penalty_Premium = (1 - Quality_Score) x Max MoS Penalty Cap")
-    add_bullet(doc, "Calculated MoS Penalty:", "MoS_Penalty_Premium = (1 - 0.6000) x 20.00% = 8.00%.")
+    # Table 9: Valuation Inputs
+    t9 = doc.add_table(rows=6, cols=3)
+    t9_widths = [3.0, 1.8, 2.1]
+    t9_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    add_h2(doc, "First-Principles Valuation Inputs")
+    t9_headers = ["Valuation Input Variable", "Baseline Parameter Value", "Input Rationale & Derivation"]
+    for idx, text in enumerate(t9_headers):
+        t9.cell(0, idx).paragraphs[0].add_run(text)
 
-    val_in_tbl = doc.add_table(rows=6, cols=3)
-    val_in_widths = [2.5, 1.8, 2.6]
-    val_in_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_val_in = ["Valuation Parameter", "Input Value", "Analytical Rationale & Source"]
-    for j, h in enumerate(headers_val_in):
-        val_in_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_val_in = [
-        ["Baseline Owner's Earnings (OE_0)", "$2,764.30M USD",
-         "FY2025 Attributable NOPLAT + D&A - Maint CapEx - WCInv"],
-        ["Per Share OE_0 (Market Currency)", "2.71 HKD / Share", "$2,764.30M x 7.80 HKD/USD / 7,954.0M Shares"],
-        ["Sustainable OE Growth Rate (g)", "5.50% per annum",
-         "Conservative forward CAGR reflecting mature node expansion"],
-        ["Investment Horizon (n)", "3 Years", "Standard institutional multi-year compounding period"],
-        ["Net Cash Floor Per Share", "-0.80 HKD / Share",
-         "(Cash $5,866M - Debt $12,590M - Minority $2,100M) x 7.8 / 7.954B"]
+    t9_rows = [
+        ["Baseline Owner's Earnings (OE_0)", "RMB 17,869.00 Million", "FY2025 Attributable NOPLAT + D&A - Maint CapEx"],
+        ["Per Share Baseline OE_0 (HKD)", "HKD 1.8466 per share", "Converted at 1.1622 HKD/RMB FX Rate"],
+        ["Net Cash Floor Per Share", "HKD 2.2820 per share", "RMB 22.083B Net Cash / 11.246B Shares"],
+        ["Sustainable OE Growth Rate (g)", "11.50% CAGR", "Underpinned by sugar-free tea market expansion"],
+        ["Investment Horizon (n) / Exit Yield", "3 Years / 10.0% Terminal Yield",
+         "Equivalent to a conservative 10.0x EV/OE exit multiple"]
     ]
+    for row_idx, row_data in enumerate(t9_rows):
+        for col_idx, text in enumerate(row_data):
+            t9.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_val_in):
-        row_cells = val_in_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t9, t9_widths, t9_align)
 
-    format_table(val_in_tbl, val_in_widths, val_in_aligns)
-    add_p(doc, "", space_after=4)
+    add_h2(doc, "7.3 First-Principles Value Bridge")
+    add_p(doc, "1. Compounded Year-3 Owner's Earnings (OE_3):")
+    add_p(doc, "   OE_3 = OE_0 * (1 + g)^3 = HKD 1.8466 * (1.115)^3 = HKD 2.5598 per share.")
+    add_p(doc, "2. Year-3 Enterprise Value (EV_3 at 10% Terminal Yield):")
+    add_p(doc, "   EV_3 = OE_3 / 0.10 = HKD 2.5598 / 0.10 = HKD 25.5980 per share.")
+    add_p(doc, "3. Year-3 Expected Intrinsic Equity Value:")
+    add_p(doc, "   Equity Value_3 = EV_3 + Net Cash Per Share = HKD 25.5980 + HKD 2.2820 = HKD 27.8800 per share.")
 
-    add_h2(doc, "First-Principles Value Bridge")
-    add_p(doc, "Compounded Year-3 Owner's Earnings per share (OE_3):")
-    add_p(doc, "OE_3 = OE_0 x (1 + g)^3 = 2.71 HKD x (1 + 0.055)^3 = 3.18 HKD / Share")
+    add_h2(doc, "7.4 Buy-Side Intrinsic Action Price Matrix")
     add_p(doc,
-          "Terminal Value & Expected Intrinsic Equity Value per share at Year 3 (10.0% Terminal Yield / 10x EV/OE multiple):")
-    add_p(doc, "EV_3 = OE_3 / 0.10 = 3.18 HKD / 0.10 = 31.80 HKD / Share")
-    add_p(doc,
-          "Year 3 Expected Intrinsic Equity Value = EV_3 + Net Cash Per Share = 31.80 HKD + (-0.80 HKD) = 31.00 HKD / Share")
+          "Present Value Action Targets are calculated via: Action Price Target = Equity Value_3 / ((1 + Adjusted Hurdle)^3)")
 
-    add_h2(doc, "Intrinsic Action Price Matrix")
-    add_p(doc, "Action Target Price Formula: Target Price = Year 3 Expected Equity Value / ((1 + Adjusted Hurdle)^3)")
-    add_p(doc, "Where Adjusted Hurdle = Base Hurdle + MoS Penalty Premium (8.00%).")
+    # Table 10: Action Price Matrix
+    t10 = doc.add_table(rows=6, cols=6)
+    t10_widths = [1.6, 0.9, 0.8, 0.9, 1.2, 1.5]
+    t10_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                 WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
 
-    act_tbl = doc.add_table(rows=6, cols=6)
-    act_widths = [1.6, 1.0, 0.9, 1.1, 1.1, 1.2]
-    act_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    t10_headers = ["Action Target Tier", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Intrinsic Entry Price",
+                   "Valuation Rationale / Action"]
+    for idx, text in enumerate(t10_headers):
+        t10.cell(0, idx).paragraphs[0].add_run(text)
 
-    headers_act = ["Target Tier / Signal", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Price Target",
-                   "Valuation Rationale"]
-    for j, h in enumerate(headers_act):
-        act_tbl.rows[0].cells[j].paragraphs[0].text = h
-
-    data_act = [
-        ["Strong MoS Entry", "30.00%", "8.00%", "38.00%", "11.78 HKD", "30.0% Base IRR + 8.0% Quality MoS Penalty"],
-        ["Standard Value Entry", "20.00%", "8.00%", "28.00%", "14.78 HKD", "20.0% Base IRR + 8.0% Quality MoS Penalty"],
-        ["Fair Value Threshold", "10.00%", "8.00%", "18.00%", "18.86 HKD", "10.0% Base IRR + 8.0% Quality MoS Penalty"],
-        ["Full Valuation Boundary", "4.00%", "8.00%", "12.00%", "22.07 HKD",
-         "4.0% Base IRR + 8.0% Quality MoS Penalty"],
-        ["Overvalued Boundary", "0.00%", "8.00%", "8.00%", "24.61 HKD", "0.0% Base IRR + 8.0% Quality MoS Penalty"]
+    t10_rows = [
+        ["Strong MoS Entry", "30.0%", "+5.00%", "35.0%", "HKD 11.33", "Maximum MoS Accumulation Floor"],
+        ["Standard Value Entry", "20.0%", "+5.00%", "25.0%", "HKD 14.27", "Standard Risk-Adjusted Buy Target"],
+        ["Fair Value Threshold", "10.0%", "+5.00%", "15.0%", "HKD 18.33", "Intrinsic Fair Value Benchmark"],
+        ["Full Valuation / Exit", "4.0%", "+5.00%", "9.0%", "HKD 21.53", "Capital Reallocation Boundary"],
+        ["Overvalued Boundary", "0.0%", "+5.00%", "5.0%", "HKD 24.08", "Zero Margin of Safety Floor"]
     ]
+    for row_idx, row_data in enumerate(t10_rows):
+        for col_idx, text in enumerate(row_data):
+            t10.cell(row_idx + 1, col_idx).paragraphs[0].add_run(text)
 
-    for i, row_data in enumerate(data_act):
-        row_cells = act_tbl.rows[i + 1].cells
-        for j, val in enumerate(row_data):
-            row_cells[j].paragraphs[0].text = val
+    format_table(t10, t10_widths, t10_align)
 
-    format_table(act_tbl, act_widths, act_aligns)
-    add_p(doc, "", space_after=6)
+    p_final = doc.add_paragraph()
+    p_final.paragraph_format.space_before = Pt(8)
+    p_final.paragraph_format.space_after = Pt(0)
+    r_f = p_final.add_run(
+        "VALUATION SUMMARY: At the current market price of HKD 43.78, Nongfu Spring trades significantly above its Year-3 Expected Intrinsic Equity Value of HKD 27.88 and its Standard Value Entry Target of HKD 14.27. The implied 3-year annual IRR at current market levels is negative (-14.2%). Portfolio managers should maintain a HOLD / TRIM stance until market pricing offers a sufficient margin of safety.")
+    set_font(r_f, size_pt=9.5, color=RGB_PRIMARY, bold=True)
 
-    add_callout_box(
-        doc,
-        "VALUATION VERDICT & EXECUTION SUMMARY:\n"
-        "SMIC's Year-3 Expected Intrinsic Equity Value is calculated at 31.00 HKD per share. Applying our 8.00% Quality Margin "
-        "of Safety Penalty (reflecting capital intensity, negative net cash, and yield friction) establishes a Standard Value Entry Target "
-        "of 14.78 HKD per share (required hurdle rate of 28.00%). A Strong MoS Entry target is established at 11.78 HKD per share "
-        "(required hurdle rate of 38.00%). Investors should utilize these absolute intrinsic thresholds to guide disciplined capital allocation.",
-        title="INTRINSIC VALUATION SUMMARY"
-    )
-
-    # Save Document
+    # Save document
     doc.save(output_filename)
-    print(f"Report successfully generated and saved as '{output_filename}'.")
+    print(f"Report generated successfully: {output_filename}")
 
 
 if __name__ == "__main__":
-    build_report()
+    build_report("9633.HK_Equity_Research_Report.docx")
