@@ -28,5 +28,35 @@
       "standard_exit": 4.22,
       "strong_sell": 4.73
     }
+  },
+  {
+  "ticker": "772.HK",
+  "company_name": "China Literature Limited",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.7000,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 20.44,
+  "price_targets": {
+    "strong_buy": 11.20,
+    "standard_entry": 14.09,
+    "standard_exit": 21.17,
+    "strong_sell": 23.66
+    }
+  },
+  {
+  "ticker": "941.HK",
+  "company_name": "China Mobile Limited",
+  "valuation_date": "2026-08-06",
+  "quality_score": 0.9,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 75.5,
+  "price_targets": {
+    "strong_buy": 124.85,
+    "standard_entry": 158.13,
+    "standard_exit": 241.1,
+    "strong_sell": 270.58
   }
+}
 ]

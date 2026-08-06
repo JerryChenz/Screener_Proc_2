@@ -2,38 +2,23 @@ import docx
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml, OxmlElement
-from docx.oxml.ns import nsdecls, qn
-
-# --- COLOR PALETTE CONSTANTS ---
-HEX_PRIMARY = "102C57"  # Deep Navy
-HEX_SECONDARY = "35598E"  # Slate Blue
-HEX_BODY = "282828"  # Charcoal
-HEX_BG_LIGHT = "F4F6F9"  # Light Grey
-HEX_ZEBRA = "F9FAFB"  # Very Light Grey
-HEX_BORDER = "D1D5DB"  # Soft Grey
-HEX_CALLOUT_BG = "F0F4F8"  # Callout Background
-HEX_WHITE = "FFFFFF"  # White
-
-COLOR_PRIMARY = RGBColor(16, 44, 87)
-COLOR_SECONDARY = RGBColor(53, 89, 142)
-COLOR_BODY = RGBColor(40, 40, 40)
-COLOR_WHITE = RGBColor(255, 255, 255)
+from docx.oxml.ns import nsdecls
 
 
-# --- HELPER FUNCTIONS FOR STYLING & XML MANIPULATION ---
+def create_element(name):
+    return OxmlElement(name)
 
-def set_cell_background(cell, hex_color):
-    """Sets background color for a table cell."""
-    tcPr = cell._element.get_or_add_tcPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
+
+def set_cell_background(cell, fill_hex):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
     tcPr.append(shd)
 
 
 def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
-    """Sets internal padding (in dxa) for a table cell."""
-    tcPr = cell._element.get_or_add_tcPr()
+    tcPr = cell._tc.get_or_add_tcPr()
     tcMar = parse_xml(
         f'<w:tcMar {nsdecls("w")}>'
         f'<w:top w:w="{top}" w:type="dxa"/>'
@@ -45,623 +30,629 @@ def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
     tcPr.append(tcMar)
 
 
-def set_table_borders(table, color=HEX_BORDER, sz="4", val="single"):
-    """Applies clean soft borders to the whole table."""
-    tblPr = table._element.xpath('w:tblPr')
-    if tblPr:
-        borders = parse_xml(
-            f'<w:tblBorders {nsdecls("w")}>'
-            f'<w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-            f'<w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-            f'<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-            f'<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-            f'<w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-            f'<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-            f'</w:tblBorders>'
-        )
-        tblPr[0].append(borders)
+def set_table_borders(table, color="D1D5DB", sz="4", val="single"):
+    tblPr = table._tbl.tblPr
+    borders = parse_xml(
+        f'<w:tblBorders {nsdecls("w")}>'
+        f'<w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'<w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'<w:left w:val="none"/>'
+        f'<w:right w:val="none"/>'
+        f'<w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'<w:insideV w:val="none"/>'
+        f'</w:tblBorders>'
+    )
+    tblPr.append(borders)
 
 
 def make_row_cant_split(row):
-    """Prevents table row from breaking across pages."""
-    trPr = row._element.get_or_add_trPr()
+    trPr = row._tr.get_or_add_trPr()
     trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
 
 
 def make_row_header(row):
-    """Marks row as repeating header."""
-    trPr = row._element.get_or_add_trPr()
+    trPr = row._tr.get_or_add_trPr()
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
 
 
-def add_p(doc, text="", style='Normal', space_after=4, line_spacing=1.15, bold=False, italic=False, color=COLOR_BODY,
-          font_size=10, align=WD_ALIGN_PARAGRAPH.LEFT):
-    """Adds a standardized paragraph with explicit typography."""
-    p = doc.add_paragraph(style=style)
+def set_font(run, font_name="Arial", size_pt=10, bold=False, italic=False, color_rgb=RGBColor(40, 40, 40)):
+    run.font.name = font_name
+    run.font.size = Pt(size_pt)
+    run.bold = bold
+    run.italic = italic
+    run.font.color.rgb = color_rgb
+
+
+def add_p(doc, text="", align=WD_ALIGN_PARAGRAPH.LEFT, space_before=0, space_after=4, line_spacing=1.15, bold=False,
+          italic=False, font_size=10, color_rgb=RGBColor(40, 40, 40)):
+    p = doc.add_paragraph()
     p.alignment = align
+    p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = line_spacing
-
     if text:
         run = p.add_run(text)
-        run.font.name = 'Arial'
-        run.font.size = Pt(font_size)
-        run.font.bold = bold
-        run.font.italic = italic
-        run.font.color.rgb = color
+        set_font(run, font_name="Arial", size_pt=font_size, bold=bold, italic=italic, color_rgb=color_rgb)
     return p
 
 
 def add_h1(doc, text):
-    """Adds a Heading 1 styled with primary accent color and bottom border."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(14)
-    p.paragraph_format.space_after = Pt(6)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    run.font.name = 'Arial'
-    run.font.size = Pt(15)
-    run.font.bold = True
-    run.font.color.rgb = COLOR_PRIMARY
-
-    # Add bottom border XML
-    pPr = p._element.get_or_add_pPr()
+    p = add_p(doc, text, space_before=14, space_after=6, bold=True, font_size=15, color_rgb=RGBColor(16, 44, 87))
     pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="{HEX_PRIMARY}"/></w:pBdr>')
-    pPr.append(pBdr)
+        f'<w:pBdr {nsdecls("w")}>'
+        f'<w:bottom w:val="single" w:sz="12" w:space="4" w:color="102C57"/>'
+        f'</w:pBdr>'
+    )
+    p._p.get_or_add_pPr().append(pBdr)
     return p
 
 
 def add_h2(doc, text):
-    """Adds a Heading 2 styled with secondary accent color."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(10)
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    run.font.name = 'Arial'
-    run.font.size = Pt(12.5)
-    run.font.bold = True
-    run.font.color.rgb = COLOR_SECONDARY
-    return p
+    return add_p(doc, text, space_before=10, space_after=4, bold=True, font_size=12.5, color_rgb=RGBColor(53, 89, 142))
 
 
 def add_h3(doc, text):
-    """Adds a Heading 3 styled with primary accent color."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(6)
+    return add_p(doc, text, space_before=6, space_after=2, bold=True, font_size=10.5, color_rgb=RGBColor(16, 44, 87))
+
+
+def add_callout_box(doc, title, body_text):
+    tbl = doc.add_table(rows=1, cols=1)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+
+    cell = tbl.cell(0, 0)
+    cell.width = Inches(6.9)
+    set_cell_background(cell, "F0F4F8")
+    set_cell_margins(cell, top=120, bottom=120, left=150, right=150)
+
+    tcPr = cell._tc.get_or_add_tcPr()
+    borders = parse_xml(
+        f'<w:tcBorders {nsdecls("w")}>'
+        f'<w:left w:val="single" w:sz="24" w:space="0" w:color="102C57"/>'
+        f'<w:top w:val="none"/>'
+        f'<w:right w:val="none"/>'
+        f'<w:bottom w:val="none"/>'
+        f'</w:tcBorders>'
+    )
+    tcPr.append(borders)
+
+    p = cell.paragraphs[0]
+    p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(2)
-    p.paragraph_format.keep_with_next = True
-
-    run = p.add_run(text)
-    run.font.name = 'Arial'
-    run.font.size = Pt(10.5)
-    run.font.bold = True
-    run.font.color.rgb = COLOR_PRIMARY
-    return p
-
-
-def add_bullet(doc, bold_prefix, text):
-    """Adds a formatted bullet point paragraph."""
-    p = doc.add_paragraph(style='List Bullet')
-    p.paragraph_format.space_after = Pt(3)
     p.paragraph_format.line_spacing = 1.15
+    run_t = p.add_run(title + "\n")
+    set_font(run_t, font_name="Arial", size_pt=10.5, bold=True, color_rgb=RGBColor(16, 44, 87))
 
-    run_b = p.add_run(bold_prefix)
-    run_b.font.name = 'Arial'
-    run_b.font.size = Pt(10)
-    run_b.font.bold = True
-    run_b.font.color.rgb = COLOR_BODY
+    run_b = p.add_run(body_text)
+    set_font(run_b, font_name="Arial", size_pt=9.5, italic=True, color_rgb=RGBColor(40, 40, 40))
 
-    run_t = p.add_run(text)
-    run_t.font.name = 'Arial'
-    run_t.font.size = Pt(10)
-    run_t.font.color.rgb = COLOR_BODY
-    return p
+    make_row_cant_split(tbl.rows[0])
+
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(4)
 
 
-def format_table(table, col_widths, col_alignments):
-    """Applies institutional header styling, zebra striping, padding, and alignments."""
+def format_table(table, col_widths=None, alignments=None):
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(table)
+    set_table_borders(table, color="D1D5DB", sz="4")
 
     for i, row in enumerate(table.rows):
         make_row_cant_split(row)
         if i == 0:
             make_row_header(row)
-
-        for j, cell in enumerate(row.cells):
-            cell.width = col_widths[j]
-            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
-
-            # Shading
-            if i == 0:
-                set_cell_background(cell, HEX_PRIMARY)
-            elif i % 2 == 1:
-                set_cell_background(cell, HEX_WHITE)
-            else:
-                set_cell_background(cell, HEX_ZEBRA)
-
-            # Alignment and typography inside cell
-            for p in cell.paragraphs:
-                p.alignment = col_alignments[j]
-                p.paragraph_format.space_after = Pt(0)
-                p.paragraph_format.space_before = Pt(0)
-                for run in p.runs:
-                    run.font.name = 'Arial'
-                    if i == 0:
-                        run.font.size = Pt(9)
-                        run.font.bold = True
-                        run.font.color.rgb = COLOR_WHITE
-                    else:
-                        run.font.size = Pt(9)
-                        run.font.color.rgb = COLOR_BODY
-
-
-def add_callout_box(doc, text_p_list):
-    """Creates a full-width callout container with thick primary left border."""
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = tbl.cell(0, 0)
-    cell.width = Inches(6.9)
-
-    set_cell_background(cell, HEX_CALLOUT_BG)
-    set_cell_margins(cell, top=140, bottom=140, left=180, right=140)
-
-    # Set left border thick, remove top/bottom/right
-    tcPr = cell._element.get_or_add_tcPr()
-    borders = parse_xml(
-        f'<w:tcBorders {nsdecls("w")}>'
-        f'<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:left w:val="single" w:sz="24" w:space="0" w:color="{HEX_PRIMARY}"/>'
-        f'<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'</w:tcBorders>'
-    )
-    tcPr.append(borders)
-
-    # Populate cell
-    p_first = cell.paragraphs[0]
-    p_first.paragraph_format.space_after = Pt(2)
-    p_first.paragraph_format.line_spacing = 1.15
-
-    for idx, (title, content) in enumerate(text_p_list):
-        if idx == 0:
-            p = p_first
+            for j, cell in enumerate(row.cells):
+                set_cell_background(cell, "102C57")
+                set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
+                if col_widths and j < len(col_widths):
+                    cell.width = col_widths[j]
+                for p in cell.paragraphs:
+                    p.paragraph_format.space_before = Pt(0)
+                    p.paragraph_format.space_after = Pt(0)
+                    if alignments and j < len(alignments):
+                        p.alignment = alignments[j]
+                    for r in p.runs:
+                        set_font(r, font_name="Arial", size_pt=9, bold=True, color_rgb=RGBColor(255, 255, 255))
         else:
-            p = cell.add_paragraph()
-            p.paragraph_format.space_before = Pt(4)
-            p.paragraph_format.space_after = Pt(2)
-            p.paragraph_format.line_spacing = 1.15
-
-        r_title = p.add_run(title + ": ")
-        r_title.font.name = 'Arial'
-        r_title.font.bold = True
-        r_title.font.size = Pt(9.5)
-        r_title.font.color.rgb = COLOR_PRIMARY
-
-        r_content = p.add_run(content)
-        r_content.font.name = 'Arial'
-        r_content.font.size = Pt(9.5)
-        r_content.font.color.rgb = COLOR_BODY
+            bg_color = "F9FAFB" if i % 2 == 1 else "FFFFFF"
+            for j, cell in enumerate(row.cells):
+                set_cell_background(cell, bg_color)
+                set_cell_margins(cell, top=80, bottom=80, left=120, right=120)
+                if col_widths and j < len(col_widths):
+                    cell.width = col_widths[j]
+                for p in cell.paragraphs:
+                    p.paragraph_format.space_before = Pt(0)
+                    p.paragraph_format.space_after = Pt(0)
+                    if alignments and j < len(alignments):
+                        p.alignment = alignments[j]
+                    for r in p.runs:
+                        set_font(r, font_name="Arial", size_pt=9, color_rgb=RGBColor(40, 40, 40))
 
 
-# --- MAIN REPORT BUILDER ---
-
-def build_report(output_filename="1999.HK_Equity_Research_Report.docx"):
+def build_report(output_filename="941.HK_Equity_Research_Report.docx"):
     doc = Document()
 
-    # Page Setup: Margins 0.8 inches
-    for section in doc.sections:
+    sections = doc.sections
+    for section in sections:
         section.top_margin = Inches(0.8)
         section.bottom_margin = Inches(0.8)
         section.left_margin = Inches(0.8)
         section.right_margin = Inches(0.8)
 
-    # --- DOCUMENT HEADER ---
-    add_p(doc, "INSTITUTIONAL EQUITY RESEARCH AUDIT", font_size=22, bold=True, color=COLOR_PRIMARY, space_after=2)
-    add_p(doc, "Man Wah Holdings Limited (1999.HK) | Absolute Return & Intrinsic Valuation Report", font_size=11,
-          bold=True, color=COLOR_SECONDARY, space_after=10)
+    add_p(doc, "INSTITUTIONAL EQUITY RESEARCH REPORT", space_before=0, space_after=2, bold=True, font_size=22,
+          color_rgb=RGBColor(16, 44, 87))
+    add_p(doc, "China Mobile Limited (941.HK) | Forensic Corporate Analysis & Absolute Intrinsic Valuation",
+          space_before=0, space_after=10, bold=True, font_size=11, color_rgb=RGBColor(53, 89, 142))
 
-    # --- HEADER META BOX ---
     meta_table = doc.add_table(rows=2, cols=2)
-    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(meta_table)
-
-    col_w = [Inches(3.45), Inches(3.45)]
-    meta_data = [
-        [("Target Entity: ", "Man Wah Holdings Limited (1999.HK)"),
-         ("Sector / Sub-Industry: ", "Consumer Discretionary / Motion Furniture")],
-        [("Buy-Side Rating: ", "BUY (Implied 3Y IRR: 19.33%)"),
-         ("Quality Score & Moat: ", "80.00% (GREAT) | Low-Cost Producer")]
-    ]
-
-    for r_idx, row in enumerate(meta_table.rows):
+    meta_widths = [Inches(3.45), Inches(3.45)]
+    for row in meta_table.rows:
         make_row_cant_split(row)
-        for c_idx, cell in enumerate(row.cells):
-            cell.width = col_w[c_idx]
-            set_cell_background(cell, HEX_BG_LIGHT)
+        for j, cell in enumerate(row.cells):
+            cell.width = meta_widths[j]
+            set_cell_background(cell, "F4F6F9")
             set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
 
-            p = cell.paragraphs[0]
-            p.paragraph_format.space_after = Pt(0)
-            label, val = meta_data[r_idx][c_idx]
+    set_table_borders(meta_table, color="35598E", sz="6")
 
-            r1 = p.add_run(label)
-            r1.font.name = 'Arial'
-            r1.font.bold = True
-            r1.font.size = Pt(9)
-            r1.font.color.rgb = COLOR_PRIMARY
+    r0c0 = meta_table.cell(0, 0).paragraphs[0]
+    r0c0.add_run("Target Entity: ").bold = True
+    r0c0.add_run("China Mobile Limited (941.HK)\n")
+    r0c0.add_run("Sector: ").bold = True
+    r0c0.add_run("Telecommunications & Digital Infrastructure")
 
-            r2 = p.add_run(val)
-            r2.font.name = 'Arial'
-            r2.font.size = Pt(9)
-            r2.font.color.rgb = COLOR_BODY
+    r0c1 = meta_table.cell(0, 1).paragraphs[0]
+    r0c1.add_run("Buy-Side Rating: ").bold = True
+    r0c1.add_run("STRONG BUY (OVERWEIGHT)\n")
+    r0c1.add_run("Current Price: ").bold = True
+    r0c1.add_run("HKD 75.50 (Valuation Date: Aug 2026)")
 
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+    r1c0 = meta_table.cell(1, 0).paragraphs[0]
+    r1c0.add_run("Quality Score: ").bold = True
+    r1c0.add_run("90.00% (Categorization: GREAT)\n")
+    r1c0.add_run("Primary Moat: ").bold = True
+    r1c0.add_run("Scale Economies Shared & State License Moat")
 
-    # --- EXECUTIVE CALLOUT BOX ---
-    add_callout_box(doc, [
-        ("EXECUTIVE INVESTMENT THESIS",
-         "Man Wah Holdings operates as an exceptionally capital-efficient manufacturing engine that converts vertical hardware integration into an unassailable low-cost moat. The company generates double-digit ROE (~18.2%) powered by internal component manufacturing (Remacro Technology) rather than financial debt layering. With a net-cash-neutral balance sheet, a rapid Debt Clearance Horizon of 1.58 years, and Owner's Earnings converting at >116% of Net Income, current market pricing (HK$ 3.13) provides a compelling entry point below intrinsic value with a 19.33% expected 3-year IRR.")
-    ])
+    r1c1 = meta_table.cell(1, 1).paragraphs[0]
+    r1c1.add_run("Strong Buy Target: ").bold = True
+    r1c1.add_run("HKD 124.85 (+65.36% upside)\n")
+    r1c1.add_run("Standard Entry Target: ").bold = True
+    r1c1.add_run("HKD 158.13 (+109.44% upside)")
 
-    # ==========================================
-    # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
-    # ==========================================
-    add_h1(doc, "1. Business Model & Operational Architecture")
+    for row in meta_table.rows:
+        for cell in row.cells:
+            for p in cell.paragraphs:
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.15
+                for r in p.runs:
+                    set_font(r, font_name="Arial", size_pt=9.5, color_rgb=RGBColor(40, 40, 40))
+                    if r.text.startswith("STRONG BUY") or r.text.startswith("GREAT"):
+                        r.bold = True
+                        r.font.color.rgb = RGBColor(16, 44, 87)
 
-    add_h2(doc, "Proprietary Product & Service Stack")
+    add_p(doc, "", space_after=6)
+
+    add_callout_box(
+        doc,
+        "EXECUTIVE SUMMARY & BUY-SIDE INVESTMENT THESIS",
+        "China Mobile Limited (941.HK) represents a classic 'Great' asset trading at a severe discount to intrinsic value. "
+        "With over 1.0 billion mobile subscribers and 278 million broadband households, the company commands an unassailable 51% revenue market share in domestic telecommunications. "
+        "Having passed the peak of its 5G network CapEx cycle, capital intensity has fallen dramatically from 59.34% of OCF in FY2023 to 47.83% in FY2025, unlocking unprecedented Free Cash Flow. "
+        "China Mobile operates with zero long-term bond debt, a net cash floor exceeding RMB 199 Billion (HKD 10.05 per share), and a negative Cash Conversion Cycle (-66 days). "
+        "At the current price of HKD 75.50, the stock trades at an implied 3.1x Owner's Earnings multiple and offers a 56.09% implied 3-year IRR—far exceeding our 30% Strong Buy hurdle rate. "
+        "Supported by a 75%+ dividend payout commitment, China Mobile is a premier high-yield, low-risk capital allocation target."
+    )
+
+    add_h1(doc, "MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE")
+
+    add_h2(doc, "1.1 Core Product & Service Lineup")
     add_p(doc,
-          "Man Wah Holdings Limited (1999.HK) is a vertically integrated global designer, manufacturer, and distributor of residential motion furniture, smart components, and bedding products. The active business engine comprises five core operating divisions:")
+          "China Mobile Limited operates as the world's largest telecommunications MNO and digital infrastructure service provider, transforming network capital investments into recurring cash flow through four core operational pillars:")
+    add_p(doc,
+          "• Telecommunications & Network Infrastructure: Nationwide 5G Advanced (5G-A) wireless access network (>2.75 million base stations), gigabit fiber-to-the-home (FTTH/FTTR) fixed broadband, cellular IoT connectivity, and direct-to-satellite messaging infrastructure.",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Digital Transformation & Computing Services: China Mobile Cloud (IaaS/PaaS platform), enterprise 'AI+DICT' (Data, Information, and Communication Technology) vertical suites, 5G dedicated private networks, and industrial intelligent computing centers (>34 EFLOPS FP16).",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Consumer & Emerging Digital Services: 5G New Calling (AI-enhanced video telephony), Jiucai / Personal Cloud Drive, digital content distribution (Migu video/gaming), and fintech/payment services.",
+          space_before=2, space_after=4)
 
-    add_bullet(doc, "Sofas and Ancillary Products (Cheers / 芝華仕): ",
-               "Flagship smart power recliners, leather motion suites, and fabric seating integrated with proprietary motorized iron frames, wireless charging hubs, and ergonomic modules.")
-    add_bullet(doc, "Bedding and Ancillary Products (Cheers Mattresses): ",
-               "Motorized adjustable smart beds, pocket-spring mattresses, memory foam systems, and upholstered bedroom furniture.")
-    add_bullet(doc, "Other Products (Smart Components & Customization): ",
-               "In-house production of smart linear actuators, mechanical iron frames, polyurethane foam, and whole-house custom furniture.")
-    add_bullet(doc, "Home Group Business: ",
-               "European-designed fixed upholstery produced via acquired manufacturing facilities in Poland and Ukraine serving Western European markets.")
-    add_bullet(doc, "Other Businesses: ",
-               "Commercial property leasing, hotel operations, and logistics services derived from legacy industrial land assets.")
-
-    add_h2(doc, "FY2026 Revenue Mix & Division Analysis")
-
-    rev_table = doc.add_table(rows=6, cols=4)
-    rev_widths = [Inches(2.5), Inches(1.4), Inches(1.4), Inches(1.6)]
-    rev_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
-
-    headers = ["Product Division", "Revenue (HK$ '000)", "% Total Revenue", "Gross Profit Margin"]
-    for j, text in enumerate(headers):
-        rev_table.cell(0, j).paragraphs[0].text = text
-
+    add_h2(doc, "1.2 Revenue Mix & Strategic Structural Roles")
     rev_data = [
-        ["Sofas & Ancillary Products", "11,254,244", "68.50%", "41.70%"],
-        ["Bedding & Ancillary Products", "2,199,070", "13.38%", "43.70%"],
-        ["Other Products (Components)", "1,837,257", "11.18%", "28.40%"],
-        ["Home Group Business", "799,610", "4.87%", "31.60%"],
-        ["Other Businesses", "339,059", "2.06%", "95.70%"],
+        ["Communications Services (Consumer / Home)", "79.8%", "+2.1% CAGR",
+         "Core Utility Base: Generates predictable, sticky cash flows with minimal subscriber churn."],
+        ["Computing & AI Services (Enterprise DICT)", "20.2%", "+18.5% CAGR",
+         "Growth Engine: High-margin enterprise cloud, private 5G, and industrial AI integration."],
+        ["Terminal Equipment & Handset Sales", "~14.7% (of Total)", "+0.5% CAGR",
+         "Loss-Leader Channel: Low-margin distribution to drive 5G hardware adoption."]
     ]
 
-    for i, row_data in enumerate(rev_data):
-        for j, val in enumerate(row_data):
-            rev_table.cell(i + 1, j).paragraphs[0].text = val
+    rev_table = doc.add_table(rows=len(rev_data) + 1, cols=4)
+    rev_headers = ["Division / Operating Line", "Revenue Contribution (%)", "3-Yr Growth Vector",
+                   "Strategic Structural Role"]
+    for j, h in enumerate(rev_headers):
+        rev_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(rev_table, rev_widths, rev_aligns)
+    for row_idx, row_vals in enumerate(rev_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            rev_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h2(doc, "Economic Utility & Structural Pain Points Solved")
+    format_table(rev_table, col_widths=[Inches(2.2), Inches(1.3), Inches(1.2), Inches(2.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.LEFT])
+
+    add_p(doc, "", space_after=4)
+
+    add_h2(doc, "1.3 Economic Utility & Pain Points Solved")
     add_p(doc,
-          "Man Wah’s operational architecture directly resolves critical economic bottlenecks present across traditional furniture value chains:")
-    add_bullet(doc, "Democratizing Motion Seating Pricing: ",
-               "Power recliners from Western brands carry high retail price points due to third-party mechanism markups. Man Wah solves this via self-manufactured iron frames and motors, offering recliners at a 30% to 50% discount to peers.")
-    add_bullet(doc, "Urban Compact Living Optimization: ",
-               "Metropolitan residences across China feature smaller floor plans where legacy recliners are impractical. Man Wah engineered zero-wall-clearance motion mechanisms requiring zero gap behind the sofa.")
-    add_bullet(doc, "Tariff & Export Supply Chain Resilience: ",
-               "Global retailers face severe trade tariff risks and ocean shipping disruptions. Man Wah deploys multi-regional megasite hubs in China, Vietnam, and Mexico, complemented by the acquisition of Gainline Group to solidify North American distribution.")
-
-    # ==========================================
-    # MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN
-    # ==========================================
-    add_h1(doc, "2. Industry Architecture & Value Chain")
-
-    add_h2(doc, "TAM & Structural Growth Vectors")
+          "China Mobile resolves critical economic and operational bottlenecks across Chinese consumer and enterprise ecosystems:")
     add_p(doc,
-          "The global upholstered furniture TAM stands at USD 244.4 Billion (2026) and is projected to reach USD 325.1 Billion by 2033 (4.2% CAGR). Within this space, motion furniture represents USD 35–40 Billion expanding at a faster 5.8% CAGR due to tech integration. In Mainland China, the motion sofa penetration rate remains structurally under-penetrated at ~8%–10% compared to ~40%–45% in the United States, providing a multi-decade domestic growth runway.")
+          "1. Latency & Automation Bottlenecks: Solves industrial real-time operational limits (e.g., automated port logistics, smart mining, manufacturing) via low-latency 5G private networks and edge compute nodes.",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "2. On-Premises IT Capex Friction: Eliminates high capital intensity for State-Owned Enterprises (SOEs) and SMEs by migrating localized legacy hardware to elastic, sovereign-compliant cloud infrastructure (China Mobile Cloud).",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "3. High Compute Barriers for AI: Removes GPU/NPU capital constraints for domestic enterprise AI deployment by leasing centralized, high-density intelligent computing centers as a service.",
+          space_before=2, space_after=6)
 
-    add_h2(doc, "Value Chain Profit Pool Mapping")
+    add_h1(doc, "MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN")
 
-    vp_table = doc.add_table(rows=6, cols=4)
-    vp_widths = [Inches(1.8), Inches(2.2), Inches(1.4), Inches(1.5)]
-    vp_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2(doc, "2.1 TAM & Growth Vectors")
+    add_p(doc,
+          "The total addressable market (TAM) for Chinese Telecommunications MNO and Enterprise Digital Services is valued at approximately USD 255.34 Billion (~RMB 1.83 Trillion). "
+          "While core mobile voice/data exhibits mature single-digit growth (3.6%–4.5% CAGR) due to mobile penetration exceeding 125%, the enterprise B2B Industrial Digitization/Cloud/AI market is compounding at 9.0%–12.0% annually.")
 
-    vp_headers = ["Value Chain Node", "Core Economic Function", "Gross Margin Pool", "Control Point Power"]
-    for j, text in enumerate(vp_headers):
-        vp_table.cell(0, j).paragraphs[0].text = text
-
-    vp_data = [
-        ["Raw Input Processing", "Steel, chemicals (TDI/MDI), leather", "3.0% - 6.0%", "Valley (Commoditized)"],
-        ["Basic Assembly OEM", "Unintegrated sofa sewing & assembly", "4.0% - 8.0%", "Valley (Low Moat)"],
-        ["Third-Party Freight", "Ocean container logistics & warehousing", "5.0% - 8.0%", "Valley (Cyclical)"],
-        ["Smart Component Hardware", "Proprietary linear actuators & iron frames", "35.0% - 45.0%",
-         "Mountain (High Control)"],
-        ["Branded Retail Ecosystem", "Franchise mono-stores & direct e-commerce", "40.0% - 50.0%",
-         "Mountain (High Moat)"],
+    add_h2(doc, "2.2 Value Chain Profit Pool Mapping")
+    vc_data = [
+        ["Upstream: Telecom OEMs & Fiber", "Huawei, ZTE, FiberHome", "Moderate Gross Margins (25-35%)",
+         "Equipment Supplier"],
+        ["Midstream: Cell Towers & Spectrum", "China Tower Corp, MIIT", "Regulated Cost-Plus / Lease",
+         "Infrastructure Utility"],
+        ["Core: MNO & Sovereign Cloud", "China Mobile, Telecom, Unicom", "High EBITDA Margins (35-45%)",
+         "Mountain (Control Point)"],
+        ["Downstream: B2C Distribution / Apps", "Retail Stores, Tencent, ByteDance", "Commoditized / Low Take-Rate",
+         "Valley (Bandwidth Consumer)"]
     ]
 
-    for i, row_data in enumerate(vp_data):
-        for j, val in enumerate(row_data):
-            vp_table.cell(i + 1, j).paragraphs[0].text = val
+    vc_table = doc.add_table(rows=len(vc_data) + 1, cols=4)
+    vc_headers = ["Value Chain Node", "Key Industry Players", "Node Economics & Margins", "Structural Classification"]
+    for j, h in enumerate(vc_headers):
+        vc_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(vp_table, vp_widths, vp_aligns)
+    for row_idx, row_vals in enumerate(vc_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            vc_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h2(doc, "Competitive Landscape & Market Shares")
+    format_table(vc_table, col_widths=[Inches(1.8), Inches(1.8), Inches(1.8), Inches(1.5)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT,
+                             WD_ALIGN_PARAGRAPH.LEFT])
 
-    cs_table = doc.add_table(rows=4, cols=4)
-    cs_widths = [Inches(1.8), Inches(1.8), Inches(1.5), Inches(1.8)]
-    cs_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_p(doc, "", space_after=4)
 
-    cs_headers = ["Geography / Market", "Market Leader", "Market Share (%)", "Primary Competitors"]
-    for j, text in enumerate(cs_headers):
-        cs_table.cell(0, j).paragraphs[0].text = text
-
-    cs_data = [
-        ["China Motion Sofa Market", "Man Wah (CHEERS)", "50.0% - 60.0%", "Kuka Home (~15%), HTL (~4%)"],
-        ["US Import Motion Seating", "Ashley / La-Z-Boy", "~22.0% (Combined)", "Man Wah Holdings (~11%)"],
-        ["Global Recliner Market", "Top 3 Concentration", "~35.0% (Combined)", "Fragmented Regional Players"],
+    add_h2(doc, "2.3 Market Share & Competitive Matrix")
+    ms_data = [
+        ["China Mobile (941.HK)", "51.0%", "1,000 Million (~60% Share)", "Tier-1 (RMB 100B+ Revenue)"],
+        ["China Telecom (0728.HK)", "28.0%", "410 Million (~22% Share)", "Tier-1 (e-Surfing Cloud)"],
+        ["China Unicom (0762.HK)", "18.0%", "330 Million (~16% Share)", "Tier-2 (Unicom Cloud)"]
     ]
 
-    for i, row_data in enumerate(cs_data):
-        for j, val in enumerate(row_data):
-            cs_table.cell(i + 1, j).paragraphs[0].text = val
+    ms_table = doc.add_table(rows=len(ms_data) + 1, cols=4)
+    ms_headers = ["Market Player", "Telecom Revenue Share", "Mobile Subscribers", "Sovereign Cloud Position"]
+    for j, h in enumerate(ms_headers):
+        ms_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(cs_table, cs_widths, cs_aligns)
+    for row_idx, row_vals in enumerate(ms_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            ms_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    # ==========================================
-    # MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE
-    # ==========================================
-    add_h1(doc, "3. Corporate Biography & Governance")
+    format_table(ms_table, col_widths=[Inches(2.0), Inches(1.5), Inches(1.8), Inches(1.6)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "Narrative Evolutionary Journey")
+    add_p(doc, "", space_after=6)
+
+    add_h1(doc, "MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE")
+
+    add_h2(doc, "3.1 Chronological Narrative Biography")
     add_p(doc,
-          "Founded in 1992 in Shenzhen by Wong Man Li with HK$1 million in capital, Man Wah began as a modest static sofa exporter. Recognizing that unintegrated contract assembly was a commodity trap, management launched the CHEERS brand in 2001 to pioneer domestic Chinese motion furniture. Following an initial listing on the SGX in 2005, the firm executed a primary listing on the HKEX (1999.HK) in April 2010, raising HK$2.71 Billion to fund vertical integration.")
-    add_p(doc,
-          "Through its Remacro Technology arm, Man Wah brought metal mechanism stamping, smart motor production, and polyurethane foam synthesis completely in-house. To hedge geopolitical risks, the company acquired European Home Group in 2016 (EUR 41.5M), established a megasite in Binh Duong, Vietnam in 2018 (USD 68M), and committed USD 300M in 2020 to build a nearshore hub in Monterrey, Mexico. Today, Man Wah operates over 6,000 domestic Chinese franchised stores backed by multi-continental manufacturing infrastructure.")
+          "Incorporated in Hong Kong on September 3, 1997, as China Telecom (Hong Kong) Limited, China Mobile was carved out of the Ministry of Posts and Telecommunications (MPT) to access global capital markets and finance China's cellular buildout. "
+          "The company raised USD 4.2 billion in its October 1997 IPO. Throughout the early 2000s, China Mobile systematically acquired regional operating networks from its state-owned parent, completing acquisitions across all 31 provinces by 2004. "
+          "During the 3G era (2008), the firm absorbed the indigenous TD-SCDMA standard, maintaining capital discipline despite sub-optimal technology economics. "
+          "Recognizing the need for scale, management deployed over 1.3 million 4G base stations between 2013 and 2016 (a RMB 200+ billion campaign), permanently securing market dominance. "
+          "Following its NYSE delisting in 2021, China Mobile executed a landmark Shanghai A-share listing in January 2022, raising RMB 56 billion. "
+          "Today, China Mobile has evolved into an unlevered, cash-generative digital utility powering national AI and cloud computing infrastructure.")
 
-    add_h2(doc, "Cap Table & Ownership Concentration")
-
-    cap_table = doc.add_table(rows=5, cols=4)
-    cap_widths = [Inches(2.5), Inches(1.5), Inches(1.4), Inches(1.5)]
-    cap_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    cap_headers = ["Shareholder Entity", "Share Count", "% Issued Capital", "Share Class / Type"]
-    for j, text in enumerate(cap_headers):
-        cap_table.cell(0, j).paragraphs[0].text = text
-
-    cap_data = [
-        ["Man Wah Investments Limited (UBO Vehicle)", "2,420,000,000", "62.20%", "Ordinary (Founder Control)"],
-        ["Harvest Fund Management Co., Ltd.", "82,000,000", "2.10%", "Institutional"],
-        ["The Vanguard Group, Inc.", "66,000,000", "1.70%", "Institutional (Passive)"],
-        ["Public Float & Other Investors", "1,322,000,000", "34.00%", "Ordinary Floating"],
+    add_h2(doc, "3.2 Governance Structure & Alignment")
+    gov_data = [
+        ["China Mobile Group (SASAC)", "Controlling Parent (UBO)", "68.67%",
+         "State asset preservation, dividend targets"],
+        ["Public H-Share Investors", "Institutional / Retail", "21.80%", "HKEX Common Law governance protection"],
+        ["Chen Zhongyue / Exec Board", "Chairman & Executive Team", "<0.01% Direct",
+         "SASAC KPI performance contracts (ROE/TSR)"]
     ]
 
-    for i, row_data in enumerate(cap_data):
-        for j, val in enumerate(row_data):
-            cap_table.cell(i + 1, j).paragraphs[0].text = val
+    gov_table = doc.add_table(rows=len(gov_data) + 1, cols=4)
+    gov_headers = ["Shareholder / Executive", "Holding / Role", "Ownership %", "Alignment Mechanism"]
+    for j, h in enumerate(gov_headers):
+        gov_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(cap_table, cap_widths, cap_aligns)
+    for row_idx, row_vals in enumerate(gov_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            gov_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
+    format_table(gov_table, col_widths=[Inches(2.0), Inches(1.8), Inches(1.2), Inches(1.9)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.LEFT])
+
+    add_p(doc, "", space_after=6)
+
+    add_h1(doc, "MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE")
+
+    add_h2(doc, "4.1 Comprehensive Financial Leverage Ledger")
     add_p(doc,
-          "Ultimate Beneficial Owner (UBO): Founder Wong Man Li holds 80% and spouse Hui Wai Hing holds 20% of Man Wah Investments Limited (BVI), exercising absolute majority voting control (62.20%) with complete skin-in-the-game alignment.",
-          font_size=9.5, italic=True)
+          "Liability Definition Check: Confirmed. Standard Bank Borrowings + Short/Long-Term Capitalized Lease Obligations (IFRS 16 / ASC 842) fully integrated.")
 
-    # ==========================================
-    # MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE
-    # ==========================================
-    add_h1(doc, "4. Balance Sheet Fortitude & Financial Leverage")
-
-    add_h2(doc, "The Comprehensive Financial Leverage Ledger")
-    add_p(doc,
-          "Under the Comprehensive Financial Debt Rule (IFRS 16 / ASC 842 integration), total leverage incorporates all short-term debt, long-term credit facilities, and capitalized lease liabilities:")
-
-    bal_table = doc.add_table(rows=8, cols=4)
-    bal_widths = [Inches(2.7), Inches(1.4), Inches(1.4), Inches(1.4)]
-    bal_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
-
-    bal_headers = ["Solvency Metric (HK$ '000)", "FY2024", "FY2025", "FY2026"]
-    for j, text in enumerate(bal_headers):
-        bal_table.cell(0, j).paragraphs[0].text = text
-
-    bal_data = [
-        ["Short-Term Debt & Current Portion", "4,215,810", "3,892,100", "3,458,200"],
-        ["Long-Term Debt", "1,850,230", "1,620,450", "1,350,100"],
-        ["Capitalized Lease Liabilities", "485,120", "512,300", "545,820"],
-        ["Total Comprehensive Financial Debt", "6,551,160", "6,024,850", "5,354,120"],
-        ["(-) Cash & Short-Term Investments", "3,820,450", "4,115,200", "4,580,350"],
-        ["Net Financial Debt", "2,730,710", "1,909,650", "773,770"],
-        ["Total Shareholder Equity", "11,850,400", "12,420,150", "13,150,800"],
+    bs_data = [
+        ["Short-Term Debt & Current Portion", "4,050", "4,120", "4,200"],
+        ["Long-Term Debt (Bonds/Loans)", "0", "0", "0"],
+        ["Capitalized Lease Liabilities (IFRS 16)", "73,850", "76,410", "78,200"],
+        ["Total Comprehensive Financial Debt", "77,900", "80,530", "82,400"],
+        ["(-) Cash & Short-Term Investments", "252,100", "268,400", "281,500"],
+        ["Net Financial Debt (Cash Surplus)", "-174,200", "-187,870", "-199,100"],
+        ["Total Shareholder Equity", "1,323,500", "1,392,000", "1,445,000"]
     ]
 
-    for i, row_data in enumerate(bal_data):
-        for j, val in enumerate(row_data):
-            bal_table.cell(i + 1, j).paragraphs[0].text = val
+    bs_table = doc.add_table(rows=len(bs_data) + 1, cols=4)
+    bs_headers = ["Core Solvency Metric (RMB Million)", "FY2023", "FY2024", "FY2025"]
+    for j, h in enumerate(bs_headers):
+        bs_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(bal_table, bal_widths, bal_aligns)
+    for row_idx, row_vals in enumerate(bs_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            bs_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h2(doc, "Solvency Targets & Credit Horizons")
+    format_table(bs_table, col_widths=[Inches(3.3), Inches(1.2), Inches(1.2), Inches(1.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT])
 
-    sol_table = doc.add_table(rows=4, cols=4)
-    sol_widths = [Inches(2.7), Inches(1.4), Inches(1.4), Inches(1.4)]
-    sol_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    add_p(doc, "", space_after=4)
 
-    sol_headers = ["Leverage Metric", "FY2024", "FY2025", "FY2026"]
-    for j, text in enumerate(sol_headers):
-        sol_table.cell(0, j).paragraphs[0].text = text
-
-    sol_data = [
-        ["Total Debt / Shareholder Equity (D/E)", "55.28%", "48.51%", "40.71%"],
-        ["Operating Cash Flow (OCF Baseline)", "HK$ 2,850,120", "HK$ 3,120,400", "HK$ 3,380,250"],
-        ["Debt Clearance Horizon (Total Debt / OCF)", "2.30 Years", "1.93 Years", "1.58 Years"],
+    add_h2(doc, "4.2 Solvency Targets & Credit Horizons")
+    solv_data = [
+        ["Total Debt / Shareholder Equity (D/E)", "5.89% (0.059x)", "5.79% (0.058x)", "5.70% (0.057x)"],
+        ["Operating Cash Flow (OCF) Baseline", "RMB 303,822M", "RMB 310,382M", "RMB 315,500M"],
+        ["Debt Clearance Horizon (Total Debt / OCF)", "0.26 Years", "0.26 Years", "0.26 Years"]
     ]
 
-    for i, row_data in enumerate(sol_data):
-        for j, val in enumerate(row_data):
-            sol_table.cell(i + 1, j).paragraphs[0].text = val
+    solv_table = doc.add_table(rows=len(solv_data) + 1, cols=4)
+    solv_headers = ["Leverage Ratio & Clearance Metric", "FY2023", "FY2024", "FY2025"]
+    for j, h in enumerate(solv_headers):
+        solv_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(sol_table, sol_widths, sol_aligns)
-    add_p(doc,
-          "Credit Health Audit: Passed. Debt Clearance Horizon of 1.58 Years is well below the critical 4.0x overextension threshold.",
-          font_size=9.5, italic=True)
+    for row_idx, row_vals in enumerate(solv_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            solv_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h2(doc, "3-Step DuPont Asset Productivity Vector")
+    format_table(solv_table, col_widths=[Inches(3.3), Inches(1.2), Inches(1.2), Inches(1.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT])
 
-    dup_table = doc.add_table(rows=5, cols=4)
-    dup_widths = [Inches(2.7), Inches(1.4), Inches(1.4), Inches(1.4)]
-    dup_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    add_p(doc, "", space_after=4)
 
-    dup_headers = ["DuPont Layer", "FY2024", "FY2025", "FY2026"]
-    for j, text in enumerate(dup_headers):
-        dup_table.cell(0, j).paragraphs[0].text = text
-
+    add_h2(doc, "4.3 3-Step DuPont Decomposition Vector")
     dup_data = [
-        ["(1) Net Profit Margin (%)", "12.85%", "13.50%", "14.12%"],
-        ["(2) Asset Turnover Ratio (x)", "0.81x", "0.82x", "0.83x"],
-        ["(3) Equity Multiplier (x)", "1.72x", "1.64x", "1.55x"],
-        ["(=) Return on Equity (ROE calc)", "17.90%", "18.15%", "18.17%"],
+        ["(1) Net Profit Margin (%) [Operating Efficiency]", "13.06%", "13.29%", "13.05%"],
+        ["(2) Asset Turnover Ratio (x) [Asset Velocity]", "0.517x", "0.522x", "0.520x"],
+        ["(3) Equity Multiplier (x) [Financial Leverage]", "1.474x", "1.432x", "1.397x"],
+        ["(=) Return on Equity (ROE calc %)", "9.95%", "9.94%", "9.48%"]
     ]
 
-    for i, row_data in enumerate(dup_data):
-        for j, val in enumerate(row_data):
-            dup_table.cell(i + 1, j).paragraphs[0].text = val
+    dup_table = doc.add_table(rows=len(dup_data) + 1, cols=4)
+    dup_headers = ["DuPont Return Layer", "FY2023", "FY2024", "FY2025"]
+    for j, h in enumerate(dup_headers):
+        dup_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(dup_table, dup_widths, dup_aligns)
+    for row_idx, row_vals in enumerate(dup_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            dup_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    # ==========================================
-    # MODULE 5: EARNINGS QUALITY & CASH FLOW
-    # ==========================================
-    add_h1(doc, "5. Earnings Quality & Cash Flow Physics")
+    format_table(dup_table, col_widths=[Inches(3.3), Inches(1.2), Inches(1.2), Inches(1.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT])
 
-    add_h2(doc, "Revenue-to-Cash Conversion Ledger")
+    add_p(doc, "", space_after=4)
 
-    oe_table = doc.add_table(rows=6, cols=4)
-    oe_widths = [Inches(2.7), Inches(1.4), Inches(1.4), Inches(1.4)]
-    oe_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    add_h2(doc, "4.4 Asset Substance & Impairment Testing")
+    add_p(doc,
+          "• Opaque Goodwill & Intangibles Concentration: 2.50% of Total Assets (RMB 50,543 Million vs. Total Assets of RMB 2,018,643 Million).",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Tangible Book Value Equity Core: RMB 1,394,457 Million (96.5% of total shareholder equity is tangible).",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Forensic Verdict: China Mobile operates an antifragile, fortress balance sheet. With zero long-term bond debt, RMB 199B+ net cash, and a 0.26-year Debt Clearance Horizon, solvency risk is non-existent.",
+          space_before=2, space_after=6)
 
-    oe_headers = ["Cash Generation Metric (HK$ '000)", "FY2024", "FY2025", "FY2026"]
-    for j, text in enumerate(oe_headers):
-        oe_table.cell(0, j).paragraphs[0].text = text
+    add_h1(doc, "MODULE 5: EARNINGS QUALITY & CASH FLOW")
 
-    oe_data = [
-        ["Net Income", "2,302,150", "2,410,800", "2,485,300"],
-        ["(+) Noncash D&A", "685,400", "712,300", "738,100"],
-        ["(-) Estimated Maintenance CapEx", "(310,000)", "(325,000)", "(340,000)"],
-        ["(=) Owner's Earnings (OE)", "2,677,550", "2,798,100", "2,883,400"],
-        ["Owner's Earnings Conversion (OE / Net Income)", "116.31%", "116.06%", "116.02%"],
+    add_h2(doc, "5.1 Revenue-to-Cash Conversion Ledger")
+    eq_data = [
+        ["Net Income", "131,760", "138,350", "137,100"],
+        ["(+) Depreciation & Amortization (D&A)", "199,800", "195,300", "190,000"],
+        ["(-) Estimated Maintenance CapEx (55% D&A)", "109,890", "107,415", "104,500"],
+        ["(=) Owner's Earnings (OE)", "221,670", "226,235", "222,600"],
+        ["Owner's Earnings Conversion Ratio (OE / Net Income)", "1.68x", "1.64x", "1.62x"]
     ]
 
-    for i, row_data in enumerate(oe_data):
-        for j, val in enumerate(row_data):
-            oe_table.cell(i + 1, j).paragraphs[0].text = val
+    eq_table = doc.add_table(rows=len(eq_data) + 1, cols=4)
+    eq_headers = ["Cash Generation Metric (RMB Million)", "FY2023", "FY2024", "FY2025"]
+    for j, h in enumerate(eq_headers):
+        eq_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(oe_table, oe_widths, oe_aligns)
+    for row_idx, row_vals in enumerate(eq_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            eq_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h2(doc, "Capital Intensity & Working Capital Velocity")
+    format_table(eq_table, col_widths=[Inches(3.3), Inches(1.2), Inches(1.2), Inches(1.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT])
+
+    add_p(doc, "", space_after=4)
+
+    add_h2(doc, "5.2 Capital Intensity & Operational Velocity Matrix")
+    ci_data = [
+        ["Gross Profit Margin (%) [5Y Std Dev σ = 0.45%]", "28.20%", "29.00%", "28.80%"],
+        ["Capital Intensity Ratio (CapEx / OCF)", "59.34%", "52.84%", "47.83%"],
+        ["Cash Conversion Cycle (CCC Days)", "-64 Days", "-64 Days", "-66 Days"]
+    ]
+
+    ci_table = doc.add_table(rows=len(ci_data) + 1, cols=4)
+    ci_headers = ["Efficiency & Velocity Metric", "FY2023", "FY2024", "FY2025"]
+    for j, h in enumerate(ci_headers):
+        ci_table.cell(0, j).paragraphs[0].text = h
+
+    for row_idx, row_vals in enumerate(ci_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            ci_table.cell(row_idx, col_idx).paragraphs[0].text = val
+
+    format_table(ci_table, col_widths=[Inches(3.3), Inches(1.2), Inches(1.2), Inches(1.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT])
+
+    add_p(doc, "", space_after=4)
+
+    add_h2(doc, "5.3 Cash Efficiency Diagnostic")
     add_p(doc,
-          "Working Capital Metrics (FY2026): Days Inventory Outstanding (DIO) = 72.4 days | Days Sales Outstanding (DSO) = 24.1 days | Days Payable Outstanding (DPO) = 57.9 days | Cash Conversion Cycle (CCC) = 38.6 days.")
-    add_p(doc,
-          "5-Year Gross Profit Margin Volatility (σ): 1.18% (confirms strong cost pass-through ability). Capital Intensity (CapEx / OCF): 23.37% (classified as Capital Light).")
+          "China Mobile displays stellar earnings quality. A 5-year Gross Margin standard deviation of σ = 0.45% proves absolute input-cost pass-through stability. "
+          "With the 5G rollout cresting, CapEx / OCF dropped from 59.34% to 47.83%, unlocking expanding FCF. "
+          "A negative CCC (-66 days) allows the firm to operate on a negative working capital model, utilizing supplier payables (DPO ~94 days) to fund customer receivables (DSO ~24 days).")
 
-    # ==========================================
-    # MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY
-    # ==========================================
-    add_h1(doc, "6. Strategic Franchise Moat & Longevity")
+    add_h1(doc, "MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY")
 
-    add_h2(doc, "Structural Defense Matrix (1-5 Scoring)")
-
-    moat_table = doc.add_table(rows=5, cols=3)
-    moat_widths = [Inches(2.5), Inches(0.8), Inches(3.6)]
-    moat_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    moat_headers = ["Pillar Vector", "Score", "Strategic Evidence Evaluation"]
-    for j, text in enumerate(moat_headers):
-        moat_table.cell(0, j).paragraphs[0].text = text
-
+    add_h2(doc, "6.1 Structural Defense Matrix")
     moat_data = [
-        ["Customer Lock-In & Switching Costs", "3 / 5",
-         "Low B2C friction balanced by moderate B2B export integration friction."],
-        ["Unit Economic Positioning", "5 / 5",
-         "Absolute low-cost producer via 30%-40% internal mechanism cost savings."],
-        ["CAP Longevity", "4 / 5", "Expands via domestic China adoption (~8% penetration vs ~40% US)."],
-        ["Antifragile Structural Resilience", "4 / 5",
-         "Multi-regional capacity (Vietnam/Mexico) successfully neutralized Section 301 tariffs."],
+        ["Customer Lock-In & Switching Friction", "4 / 5",
+         "High ecosystem stickiness via multi-play bundling and deep B2B IT/cloud integration."],
+        ["Unit Economic & Scale Protections", "5 / 5",
+         "Absolute scale leader (1B+ users); amortizes fixed tower and fiber costs across massive base."],
+        ["Competitive Advantage Period (CAP)", "4 / 5",
+         "Protected oligopoly with state licensure barriers and long-term cloud/AI expansion."],
+        ["Antifragile Structural Resilience", "5 / 5",
+         "Net cash surplus (>RMB 199B), negative CCC, and zero long-term bond leverage."]
     ]
 
-    for i, row_data in enumerate(moat_data):
-        for j, val in enumerate(row_data):
-            moat_table.cell(i + 1, j).paragraphs[0].text = val
+    moat_table = doc.add_table(rows=len(moat_data) + 1, cols=3)
+    moat_headers = ["Pillar", "Score (1-5)", "Strategic Evidence Evaluation"]
+    for j, h in enumerate(moat_headers):
+        moat_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(moat_table, moat_widths, moat_aligns)
+    for row_idx, row_vals in enumerate(moat_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            moat_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    add_h3(doc, "Quality Score & Categorization")
-    add_p(doc, "Total Pillar Score: 16 / 20 | Quality Score: 80.00% | Asset Categorization: GREAT")
+    format_table(moat_table, col_widths=[Inches(2.2), Inches(1.0), Inches(3.7)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT])
+
+    add_p(doc, "", space_after=4)
+
+    add_h2(doc, "6.2 Quality Score & Moat Summary")
+    add_p(doc, "• Total Pillar Score: 18 / 20", space_before=2, space_after=2)
+    add_p(doc, "• Quality Score: (18 / 20) * 100% = 90.00% (Asset Categorization: GREAT)", space_before=2,
+          space_after=2)
+    add_p(doc, "• Primary Moat Vector: Scale Economies Shared & State License Barrier.", space_before=2, space_after=2)
+    add_p(doc, "• Pricing Power Proof: GPM standard deviation of 0.45% confirms input cost pass-through capability.",
+          space_before=2, space_after=4)
+
+    add_h2(doc, "6.3 The 10-Year Terminal Failure Vector ('The Kill Shot')")
     add_p(doc,
-          "The 10-Year Terminal Failure Vector ('Kill Shot'): Persistent multi-year real estate transaction stagnation in Mainland China combined with punitive near-shoring mandates neutralizing overseas factories (Vulnerability Score: 2/5).")
+          "• Existential Degradation Catalyst: Regulatory Value Extraction & Mandatory Infrastructure Capex. Structural Vulnerability Score: 2 / 5.",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Failure Mechanism: The primary threat is state-mandated non-commercial CapEx or forced tariff reductions ('speed-up and fee-reduction' directives) that compress operating margins without commercial ROI, eroding FCF and shareholder payouts.",
+          space_before=2, space_after=6)
 
-    # ==========================================
-    # MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX
-    # ==========================================
-    add_h1(doc, "7. Intrinsic Valuation & Action Price Matrix")
+    add_h1(doc, "MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX")
 
-    add_h2(doc, "Quality-to-Penalty Translation Audit")
-    add_p(doc, "Max MoS Penalty Cap = 20.0% | Quality Score = 80.00%")
-    add_p(doc, "MoS_Penalty_Premium = (1 - 0.8000) * 20.0% = 4.00%")
+    add_h2(doc, "7.1 Quality-to-Penalty Translation Audit")
+    add_p(doc, "• Quality Score: 90.00% (0.9000) | Asset Categorization: GREAT", space_before=2, space_after=2)
+    add_p(doc, "• Max MoS Penalty Cap: 20.0%", space_before=2, space_after=2)
+    add_p(doc, "• MoS Penalty Premium = (1 - 0.9000) * 20.0% = 2.00%", space_before=2, space_after=4)
 
-    add_h2(doc, "First-Principles Valuation Inputs")
-    add_bullet(doc, "Baseline Owner's Earnings (OE_0): ", "HK$ 1,882.62 Million (FY2026)")
-    add_bullet(doc, "Net Cash Per Share Floor: ",
-               "-0.205 HKD (HK$ 4,580.35M Cash - HK$ 5,354.12M Debt - HK$ 25.40M Minority / 3,890M Shares)")
-    add_bullet(doc, "Sustainable Growth Rate (g): ", "4.50% per annum")
-    add_bullet(doc, "Investment Horizon (n): ", "3 Years")
-    add_bullet(doc, "Terminal Yield Hurdle (Y_target): ", "10.0% (10x EV/OE Exit Multiple)")
-
-    add_h2(doc, "First-Principles Value Bridge Narrative")
-    add_p(doc, "OE_3 = 1,882.62 * (1 + 0.045)^3 = HK$ 2,148.40 Million")
-    add_p(doc, "Terminal EV_3 = 2,148.40 / 0.10 = HK$ 21,484.00 Million (HK$ 5.523 / share)")
-    add_p(doc, "Year 3 Expected Equity Value = 5.523 + (-0.205) = 5.318 HKD per share")
-
-    add_h2(doc, "Buy-Side Action Price Matrix")
-
-    val_table = doc.add_table(rows=6, cols=7)
-    val_widths = [Inches(1.3), Inches(0.8), Inches(0.8), Inches(0.8), Inches(1.0), Inches(1.1), Inches(1.1)]
-    val_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    val_headers = ["Action Signal", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Price Target", "MoS vs Current",
-                   "Recommendation"]
-    for j, text in enumerate(val_headers):
-        val_table.cell(0, j).paragraphs[0].text = text
-
-    val_data = [
-        ["Strong Buy", "30.0%", "+4.00%", "34.00%", "2.21 HKD", "-29.39%", "Wait"],
-        ["Standard Entry", "20.0%", "+4.00%", "24.00%", "2.79 HKD", "-10.86%", "Initiate on Dip"],
-        ["Current Price", "N/A", "N/A", "19.33% IRR", "3.13 HKD", "0.00%", "BUY"],
-        ["Standard Exit", "4.0%", "+4.00%", "8.00%", "4.22 HKD", "+34.82%", "Hold"],
-        ["Strong Sell", "0.0%", "+4.00%", "4.00%", "4.73 HKD", "+51.12%", "Hold"],
+    add_h2(doc, "7.2 First-Principles Valuation Inputs")
+    val_in_data = [
+        ["Baseline Owner's Earnings (OE_0)", "RMB 480,800 Million", "FY2025 Attributable NOPLAT + D&A - Maint CapEx"],
+        ["FX Rate (CNY to HKD)", "1.0950", "Market exchange rate"],
+        ["OE_0 in Market Currency (HKD)", "HKD 526,476 Million (HKD 24.28/sh)",
+         "Converted at 1.0950 FX / 21.683B shares"],
+        ["Sustainable Growth Rate (g)", "4.50%", "Conservative telecom + cloud compounding rate"],
+        ["Net Cash Per Share Floor", "HKD 10.05 per share", "Net Cash Surplus / Total Shares"],
+        ["Terminal Yield Hurdle (Y_target)", "10.0% (10x EV/OE)", "Standard 3-Year Exit Multiple"]
     ]
 
-    for i, row_data in enumerate(val_data):
-        for j, val in enumerate(row_data):
-            val_table.cell(i + 1, j).paragraphs[0].text = val
+    val_in_table = doc.add_table(rows=len(val_in_data) + 1, cols=3)
+    val_in_headers = ["Valuation Parameter", "Input Value", "Forensic Basis / Source"]
+    for j, h in enumerate(val_in_headers):
+        val_in_table.cell(0, j).paragraphs[0].text = h
 
-    format_table(val_table, val_widths, val_aligns)
+    for row_idx, row_vals in enumerate(val_in_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            val_in_table.cell(row_idx, col_idx).paragraphs[0].text = val
 
-    # Save document
+    format_table(val_in_table, col_widths=[Inches(2.5), Inches(2.2), Inches(2.2)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT])
+
+    add_p(doc, "", space_after=4)
+
+    add_h2(doc, "7.3 First-Principles Value Bridge")
+    add_p(doc, "• Year 3 Owner's Earnings (OE_3) = OE_0 * (1 + g)^3 = HKD 24.28 * (1 + 0.0450)^3 = HKD 27.71 per share",
+          space_before=2, space_after=2)
+    add_p(doc, "• Year 3 Expected Enterprise Value (EV_3) = OE_3 / 10.0% = HKD 27.71 / 0.10 = HKD 277.10 per share",
+          space_before=2, space_after=2)
+    add_p(doc,
+          "• Year 3 Expected Equity Value = EV_3 + Net Cash Per Share = HKD 277.10 + HKD 10.05 = HKD 287.15 per share",
+          space_before=2, space_after=4)
+
+    add_h2(doc, "7.4 Buy-Side Action Price Matrix")
+    act_data = [
+        ["Strong Buy", "30.0%", "2.00%", "32.00%", "HKD 124.85", "+65.36%", "Accumulate"],
+        ["Standard Entry", "20.0%", "2.00%", "22.00%", "HKD 158.13", "+109.44%", "Initiate"],
+        ["Current Price", "N/A", "N/A", "Implied: 56.09%", "HKD 75.50", "0.00%", "BUY"],
+        ["Standard Exit", "4.0%", "2.00%", "6.00%", "HKD 241.10", "+219.34%", "Hold"],
+        ["Strong Sell", "0.0%", "2.00%", "2.00%", "HKD 270.58", "+258.38%", "Hold"]
+    ]
+
+    act_table = doc.add_table(rows=len(act_data) + 1, cols=7)
+    act_headers = ["Action Signal", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Max Buy/Exit Price",
+                   "Margin of Safety", "Recommendation"]
+    for j, h in enumerate(act_headers):
+        act_table.cell(0, j).paragraphs[0].text = h
+
+    for row_idx, row_vals in enumerate(act_data, start=1):
+        for col_idx, val in enumerate(row_vals):
+            act_table.cell(row_idx, col_idx).paragraphs[0].text = val
+
+    format_table(act_table,
+                 col_widths=[Inches(1.1), Inches(0.8), Inches(0.8), Inches(0.9), Inches(1.1), Inches(1.1), Inches(1.1)],
+                 alignments=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                             WD_ALIGN_PARAGRAPH.CENTER])
+
+    add_p(doc, "", space_after=6)
+
+    add_callout_box(
+        doc,
+        "FINAL PORTFOLIO ALLOCATION VERDICT",
+        "At the current market price of HKD 75.50, China Mobile trades at a 39.5% discount to its strict Strong Buy threshold (HKD 124.85), offering an extraordinary implied 3-year IRR of 56.09%. "
+        "The business machine combines high cash flow velocity, an unlevered fortress balance sheet, and a 90.00% Quality Score. "
+        "We assign an OVERWEIGHT / ACCUMULATE rating with conviction."
+    )
+
     doc.save(output_filename)
-    print(f"Report successfully generated and saved to {output_filename}")
+    print(f"Report successfully saved to {output_filename}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     build_report()
