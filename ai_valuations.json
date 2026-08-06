@@ -1,0 +1,32 @@
+[
+  {
+    "ticker": "700.HK",
+    "company_name": "Tencent Holdings Limited",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.9000,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 390.00,
+    "price_targets": {
+      "strong_buy": 158.77,
+      "standard_entry": 201.10,
+      "standard_exit": 306.60,
+      "strong_sell": 344.10
+    }
+  },
+  {
+    "ticker": "1999.HK",
+    "company_name": "Man Wah Holdings Limited",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.8000,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 3.13,
+    "price_targets": {
+      "strong_buy": 2.21,
+      "standard_entry": 2.79,
+      "standard_exit": 4.22,
+      "strong_sell": 4.73
+    }
+  }
+]
