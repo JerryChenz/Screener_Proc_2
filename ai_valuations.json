@@ -226,7 +226,7 @@
   },
   {
   "ticker": "2338.HK",
-  "company_name": "Weichai Power Co., Ltd.",
+  "company_name": "Weichai Power",
   "valuation_date": "2026-08-07",
   "quality_score": 0.75,
   "asset_categorization": "Good",
@@ -237,6 +237,141 @@
     "standard_entry": 8.16,
     "standard_exit": 12.3,
     "strong_sell": 13.76
+    }
+  },
+  {
+  "ticker": "1919.HK",
+  "company_name": "COSCO SHIPPING",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.6500,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 15.21,
+  "price_targets": {
+    "strong_buy": 14.70,
+    "standard_entry": 18.46,
+    "standard_exit": 27.64,
+    "strong_sell": 30.86
+    }
+  },
+  {
+  "ticker": "1339.HK",
+  "company_name": "PICC Group",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 5.32,
+  "price_targets": {
+    "strong_buy": 5.22,
+    "standard_entry": 6.57,
+    "standard_exit": 9.91,
+    "strong_sell": 11.09
+    }
+  },
+  {
+  "ticker": "2020.HK",
+  "company_name": "ANTA Sports Products Limited",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.8000,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 74.50,
+  "price_targets": {
+    "strong_buy": 27.30,
+    "standard_entry": 34.45,
+    "standard_exit": 52.14,
+    "strong_sell": 58.39
+    }
+  },
+  {
+  "ticker": "9992.HK",
+  "company_name": "POP MART",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.8000,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 157.30,
+  "price_targets": {
+    "strong_buy": 76.18,
+    "standard_entry": 96.14,
+    "standard_exit": 145.51,
+    "strong_sell": 162.95
+    }
+  },
+  {
+  "ticker": "6690.HK",
+  "company_name": "Haier Smart",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.75,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 21.06,
+  "price_targets": {
+    "strong_buy": 13.54,
+    "standard_entry": 17.06,
+    "standard_exit": 25.73,
+    "strong_sell": 28.78
+    }
+  },
+  {
+ "ticker": "0762.HK",
+ "company_name": "China Unicom",
+ "valuation_date": "2026-08-07",
+ "quality_score": 0.80,
+ "asset_categorization": "Great",
+ "currency": "HKD",
+ "current_market_price": 6.55,
+ "price_targets": {
+  "strong_buy": 8.42,
+  "standard_entry": 10.63,
+  "standard_exit": 16.08,
+  "strong_sell": 18.01
+   }
+  },
+  {
+  "ticker": "6031.HK",
+  "company_name": "SANY HEAVY IND",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.70,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 4.85,
+  "price_targets": {
+    "strong_buy": 2.66,
+    "standard_entry": 3.35,
+    "standard_exit": 5.04,
+    "strong_sell": 5.63
+    }
+  },
+  {
+  "ticker": "0788.HK",
+  "company_name": "CHINA TOWER",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.875,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 9.80,
+  "price_targets": {
+    "strong_buy": 7.34,
+    "standard_entry": 9.29,
+    "standard_exit": 14.14,
+    "strong_sell": 15.86
+    }
+  },
+  {
+  "ticker": "3606.HK",
+  "company_name": "FUYAO GLASS",
+  "valuation_date": "2026-08-07",
+  "quality_score": 0.9000,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 58.00,
+  "price_targets": {
+    "strong_buy": 28.94,
+    "standard_entry": 36.65,
+    "standard_exit": 55.88,
+    "strong_sell": 62.71
     }
   }
 ]

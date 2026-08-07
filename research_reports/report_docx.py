@@ -1,796 +1,1367 @@
-import sys
-import datetime
+from datetime import datetime
 import docx
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.oxml import parse_xml, OxmlElement
-from docx.oxml.ns import nsdecls, qn
-
-# ==========================================
-# PALETTE & TYPOGRAPHY CONSTANTS
-# ==========================================
-HEX_PRIMARY = "102C57"  # Deep Navy
-HEX_SECONDARY = "35598E"  # Slate Blue
-HEX_BODY = "282828"  # Charcoal Body Text
-HEX_BG_LIGHT = "F4F6F9"  # Light Grey Shading
-HEX_ZEBRA = "F9FAFB"  # Very Light Grey
-HEX_BORDER = "D1D5DB"  # Soft Grey
-HEX_CALLOUT_BG = "F0F4F8"  # Callout Shading
-HEX_WHITE = "FFFFFF"  # Pure White
-
-COLOR_PRIMARY = RGBColor(16, 44, 87)
-COLOR_SECONDARY = RGBColor(53, 89, 142)
-COLOR_BODY = RGBColor(40, 40, 40)
-COLOR_WHITE = RGBColor(255, 255, 255)
-
-FONT_FAMILY = "Arial"
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+from docx.shared import Inches, Pt, RGBColor
 
 
-# ==========================================
-# XML HELPER FUNCTIONS
-# ==========================================
 def set_cell_background(cell, hex_color):
-    """Sets background shading of a docx table cell."""
-    shading_elm = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
-    cell._tc.get_or_add_tcPr().append(shading_elm)
+  tcPr = cell._tc.get_or_add_tcPr()
+  shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
+  tcPr.append(shd)
 
 
 def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
-    """Sets cell padding in dxa (1 pt = 20 dxa)."""
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcMar = OxmlElement('w:tcMar')
-    for m, val in [('w:top', top), ('w:bottom', bottom), ('w:left', left), ('w:right', right)]:
-        node = OxmlElement(m)
-        node.set(qn('w:w'), str(val))
-        node.set(qn('w:type'), 'dxa')
-        tcMar.append(node)
-    tcPr.append(tcMar)
+  tcPr = cell._tc.get_or_add_tcPr()
+  tcMar = parse_xml(
+      f'<w:tcMar {nsdecls("w")}>'
+      f'<w:top w:w="{top}" w:type="dxa"/>'
+      f'<w:bottom w:w="{bottom}" w:type="dxa"/>'
+      f'<w:left w:w="{left}" w:type="dxa"/>'
+      f'<w:right w:w="{right}" w:type="dxa"/>'
+      f'</w:tcMar>'
+  )
+  tcPr.append(tcMar)
 
 
-def set_cell_border(cell, **kwargs):
-    """
-    Sets specific borders for a cell.
-    kwargs: top, bottom, left, right
-    Values: dict(sz=12, val='single', color='102C57', space='0')
-    """
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcBorders = OxmlElement('w:tcBorders')
-    for edge in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
-        edge_data = kwargs.get(edge)
-        if edge_data:
-            border = OxmlElement(f'w:{edge}')
-            border.set(qn('w:val'), edge_data.get('val', 'single'))
-            border.set(qn('w:sz'), str(edge_data.get('sz', 4)))
-            border.set(qn('w:space'), str(edge_data.get('space', 0)))
-            border.set(qn('w:color'), edge_data.get('color', 'auto'))
-            tcBorders.append(border)
-    tcPr.append(tcBorders)
+def make_row_header(row):
+  trPr = row._tr.get_or_add_trPr()
+  tblHeader = parse_xml(f'<w:tblHeader {nsdecls("w")}/>')
+  cantSplit = parse_xml(f'<w:cantSplit {nsdecls("w")}/>')
+  trPr.append(tblHeader)
+  trPr.append(cantSplit)
 
 
-def add_p_border_bottom(paragraph, hex_color=HEX_PRIMARY, sz="12"):
-    """Adds a stylish bottom border to a paragraph (used for H1)."""
-    pPr = paragraph._p.get_or_add_pPr()
-    pBdr = OxmlElement('w:pBdr')
-    bottom = OxmlElement('w:bottom')
-    bottom.set(qn('w:val'), 'single')
-    bottom.set(qn('w:sz'), sz)
-    bottom.set(qn('w:space'), '4')
-    bottom.set(qn('w:color'), hex_color)
-    pBdr.append(bottom)
-    pPr.append(pBdr)
+def make_row_cant_split(row):
+  trPr = row._tr.get_or_add_trPr()
+  cantSplit = parse_xml(f'<w:cantSplit {nsdecls("w")}/>')
+  trPr.append(cantSplit)
 
 
-def apply_table_safety(table):
-    """Enforces cantSplit on rows and tblHeader on the first row."""
-    for i, row in enumerate(table.rows):
-        trPr = row._tr.get_or_add_trPr()
-        trPr.append(OxmlElement('w:cantSplit'))
-        if i == 0:
-            trPr.append(OxmlElement('w:tblHeader'))
-
-
-# ==========================================
-# TYPOGRAPHY & ELEMENT BUILDERS
-# ==========================================
-def set_font(run, size_pt, bold=False, italic=False, color=COLOR_BODY, name=FONT_FAMILY):
-    run.font.name = name
-    run.font.size = Pt(size_pt)
-    run.bold = bold
-    run.italic = italic
-    run.font.color.rgb = color
-
-
-def add_p(doc, text="", style='Normal', space_after=4, line_spacing=1.15, align=WD_ALIGN_PARAGRAPH.LEFT):
-    p = doc.add_paragraph(style=style)
-    p.alignment = align
-    p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = line_spacing
-    if text:
-        run = p.add_run(text)
-        set_font(run, 10, bold=False, color=COLOR_BODY)
-    return p
-
-
-def add_title(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(2)
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.line_spacing = 1.1
+def add_p(
+    doc,
+    text='',
+    space_before=0,
+    space_after=4,
+    line_spacing=1.15,
+    bold=False,
+    italic=False,
+    color_rgb=(40, 40, 40),
+    align=WD_ALIGN_PARAGRAPH.LEFT,
+):
+  p = doc.add_paragraph()
+  p.alignment = align
+  p.paragraph_format.space_before = Pt(space_before)
+  p.paragraph_format.space_after = Pt(space_after)
+  p.paragraph_format.line_spacing = line_spacing
+  if text:
     run = p.add_run(text)
-    set_font(run, 22, bold=True, color=COLOR_PRIMARY)
-    return p
-
-
-def add_subtitle(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(12)
-    run = p.add_run(text)
-    set_font(run, 11, bold=True, color=COLOR_SECONDARY)
-    return p
+    run.font.name = 'Arial'
+    run.font.size = Pt(10)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = RGBColor(*color_rgb)
+  return p
 
 
 def add_h1(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(16)
-    p.paragraph_format.space_after = Pt(6)
-    p.paragraph_format.keep_with_next = True
-    run = p.add_run(text)
-    set_font(run, 15, bold=True, color=COLOR_PRIMARY)
-    add_p_border_bottom(p, hex_color=HEX_PRIMARY, sz="12")
-    return p
+  p = doc.add_paragraph()
+  p.paragraph_format.space_before = Pt(16)
+  p.paragraph_format.space_after = Pt(6)
+  p.paragraph_format.keep_with_next = True
+  pPr = p._p.get_or_add_pPr()
+  pbdr = parse_xml(
+      f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12"'
+      ' w:space="4" w:color="102C57"/></w:pBdr>'
+  )
+  pPr.append(pbdr)
+  run = p.add_run(text)
+  run.font.name = 'Arial'
+  run.font.size = Pt(15)
+  run.font.bold = True
+  run.font.color.rgb = RGBColor(16, 44, 87)  # Primary Accent: Deep Navy
+  return p
 
 
 def add_h2(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(12)
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.keep_with_next = True
-    run = p.add_run(text)
-    set_font(run, 12.5, bold=True, color=COLOR_SECONDARY)
-    return p
+  p = doc.add_paragraph()
+  p.paragraph_format.space_before = Pt(12)
+  p.paragraph_format.space_after = Pt(4)
+  p.paragraph_format.keep_with_next = True
+  run = p.add_run(text)
+  run.font.name = 'Arial'
+  run.font.size = Pt(12.5)
+  run.font.bold = True
+  run.font.color.rgb = RGBColor(53, 89, 142)  # Secondary Accent: Slate Blue
+  return p
 
 
 def add_h3(doc, text):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(8)
-    p.paragraph_format.space_after = Pt(2)
-    p.paragraph_format.keep_with_next = True
-    run = p.add_run(text)
-    set_font(run, 10.5, bold=True, color=COLOR_PRIMARY)
-    return p
-
-
-def add_callout_box(doc, text_list, title="EXECUTIVE FORENSIC SUMMARY"):
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tbl.autofit = False
-
-    cell = tbl.cell(0, 0)
-    cell.width = Inches(6.9)
-    set_cell_background(cell, HEX_CALLOUT_BG)
-    set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
-
-    # Set 3pt thick left border only
-    border_kwargs = {
-        'left': dict(val='single', sz=24, color=HEX_PRIMARY, space=0),
-        'top': dict(val='none', sz=0, color='auto', space=0),
-        'right': dict(val='none', sz=0, color='auto', space=0),
-        'bottom': dict(val='none', sz=0, color='auto', space=0)
-    }
-    set_cell_border(cell, **border_kwargs)
-
-    p = cell.paragraphs[0]
-    p.paragraph_format.space_after = Pt(4)
-    run_t = p.add_run(title + "\n")
-    set_font(run_t, 10.5, bold=True, color=COLOR_PRIMARY)
-
-    for idx, item in enumerate(text_list):
-        p_item = cell.add_paragraph() if idx > 0 else p
-        p_item.paragraph_format.space_after = Pt(3)
-        p_item.paragraph_format.line_spacing = 1.15
-        run = p_item.add_run(item)
-        set_font(run, 9.5, bold=False, color=COLOR_BODY)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-
-def format_table_headers_and_cells(table, col_widths, col_alignments):
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    table.autofit = False
-    apply_table_safety(table)
-
-    for row_idx, row in enumerate(table.rows):
-        is_header = (row_idx == 0)
-        bg_color = HEX_PRIMARY if is_header else (HEX_ZEBRA if row_idx % 2 == 1 else HEX_WHITE)
-
-        for col_idx, cell in enumerate(row.cells):
-            cell.width = Inches(col_widths[col_idx])
-            set_cell_background(cell, bg_color)
-            set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
-
-            # Subtle grid borders
-            border_kwargs = {
-                'top': dict(val='single', sz=4, color=HEX_BORDER, space=0),
-                'bottom': dict(val='single', sz=4, color=HEX_BORDER, space=0),
-                'left': dict(val='single', sz=4, color=HEX_BORDER, space=0),
-                'right': dict(val='single', sz=4, color=HEX_BORDER, space=0)
-            }
-            set_cell_border(cell, **border_kwargs)
-
-            for p in cell.paragraphs:
-                p.alignment = col_alignments[col_idx]
-                p.paragraph_format.space_after = Pt(0)
-                p.paragraph_format.line_spacing = 1.05
-                for run in p.runs:
-                    if is_header:
-                        set_font(run, 9, bold=True, color=COLOR_WHITE)
-                    else:
-                        set_font(run, 9, bold=False, color=COLOR_BODY)
-
-
-# ==========================================
-# MAIN REPORT BUILDER FUNCTION
-# ==========================================
-def build_report(output_filename="2338.HK_Equity_Research_Report.docx"):
-    doc = Document()
-
-    # 1. Page Margins (0.8 inches all sides)
-    sections = doc.sections
-    for section in sections:
-        section.top_margin = Inches(0.8)
-        section.bottom_margin = Inches(0.8)
-        section.left_margin = Inches(0.8)
-        section.right_margin = Inches(0.8)
-
-    timestamp_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-
-    # Document Header Title
-    add_title(doc, "WEICHAI POWER CO., LTD. (2338.HK)")
-    add_subtitle(doc, "Comprehensive Fundamental Equity Research, Forensic Credit Audit & Intrinsic Valuation")
-
-    # 2. Header Meta Box (Table)
-    meta_table = doc.add_table(rows=2, cols=2)
-    meta_widths = [3.45, 3.45]
-    meta_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    cell_00 = meta_table.cell(0, 0)
-    p00 = cell_00.paragraphs[0]
-    r00_1 = p00.add_run("Target Entity: ")
-    set_font(r00_1, 9, bold=True, color=COLOR_PRIMARY)
-    r00_2 = p00.add_run("Weichai Power Co., Ltd. (2338.HK / 000338.SZ)")
-    set_font(r00_2, 9, bold=False, color=COLOR_BODY)
-
-    cell_01 = meta_table.cell(0, 1)
-    p01 = cell_01.paragraphs[0]
-    r01_1 = p01.add_run("Report Timestamp: ")
-    set_font(r01_1, 9, bold=True, color=COLOR_PRIMARY)
-    r01_2 = p01.add_run(timestamp_str)
-    set_font(r01_2, 9, bold=False, color=COLOR_BODY)
-
-    cell_10 = meta_table.cell(1, 0)
-    p10 = cell_10.paragraphs[0]
-    r10_1 = p10.add_run("Quality Score / Category: ")
-    set_font(r10_1, 9, bold=True, color=COLOR_PRIMARY)
-    r10_2 = p10.add_run("75.0% / GOOD Asset (Score: 15/20)")
-    set_font(r10_2, 9, bold=False, color=COLOR_BODY)
-
-    cell_11 = meta_table.cell(1, 1)
-    p11 = cell_11.paragraphs[0]
-    r11_1 = p11.add_run("Primary Moat Vector: ")
-    set_font(r11_1, 9, bold=True, color=COLOR_PRIMARY)
-    r11_2 = p11.add_run("Low-Cost Scale & Integrated Powertrain Ecosystem")
-    set_font(r11_2, 9, bold=False, color=COLOR_BODY)
-
-    for row in meta_table.rows:
-        for c_idx, cell in enumerate(row.cells):
-            cell.width = Inches(meta_widths[c_idx])
-            set_cell_background(cell, HEX_BG_LIGHT)
-            set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            set_cell_border(cell, top=dict(val='single', sz=4, color=HEX_BORDER),
-                            bottom=dict(val='single', sz=4, color=HEX_BORDER),
-                            left=dict(val='single', sz=4, color=HEX_BORDER),
-                            right=dict(val='single', sz=4, color=HEX_BORDER))
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    # Executive Callout
-    callout_text = [
-        "1. Strategic Dominance in Heavy Powertrains: Weichai Power commands an absolute lead in China's commercial vehicle heavy-duty truck (HDT) engine market (>30%-35% market share) and a near-monopoly in natural gas (LNG) truck engines (>60% domestic share), anchored by its proprietary 'Golden Powertrain' integration (Weichai Engine + Fast Gearbox + Hande Axle).",
-        "2. Pristine Balance Sheet Fortitude: The enterprise operates in a strong net cash position of RMB 35.76B (FY2025), generating annual Operating Cash Flow of RMB 26B-28B that clears all interest-bearing financial liabilities (inclusive of IFRS 16 lease obligations) in just 1.15 years.",
-        "3. High-Velocity Cash Conversion: Multi-year forensic analysis confirms superior earnings quality, boasting a 3-year average Owner's Earnings conversion ratio of 129.32% relative to reported net income, driven by D&A charges consistently exceeding maintenance CapEx needs.",
-        "4. Intrinsic Valuation & Margin of Safety: Based on a 3-year baseline Owner's Earnings model (OE_0 = RMB 6,963.90M, 5.5% g), the intrinsic fair entry threshold sits at HKD 8.16 per share (Standard Entry Target at 25.0% MoS-adjusted required hurdle), establishing a clear reference for disciplined capital allocation."
-    ]
-    add_callout_box(doc, callout_text)
-
-    # ==========================================
-    # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
-    # ==========================================
-    add_h1(doc, "1. Business Model & Operational Value Architecture")
-
-    p = add_p(doc)
-    r = p.add_run(
-        "Weichai Power Co., Ltd. (2338.HK) operates as a vertically integrated industrial engineering conglomerate specializing in commercial vehicle powertrains, heavy truck manufacturing, intelligent intralogistics, and high-displacement power generation. The business functions as a dynamic economic system transforming raw metallurgy, specialized castings, and microelectronics into high-durability mechanical systems and automated warehouse solutions.")
-
-    add_h2(doc, "Core Product & Proprietary Service Lineup")
-
-    p = add_p(doc)
-    p.add_run("• Powertrain Systems & ICE/NG Engines: ").bold = True
-    p.add_run(
-        "High-speed and large-bore diesel and natural gas engines spanning 2.3L to 15.33L displacements (WP and Baudouin series). The lineup powers heavy-duty commercial trucks, construction equipment, agricultural machinery, marine vessels, and data center backup power generators.\n")
-    p.add_run("• Heavy-Duty Commercial Vehicles: ").bold = True
-    p.add_run(
-        "Complete heavy truck chassis, specialized vehicles, and tractors manufactured under the Shaanxi Heavy Duty Automobile subsidiary ecosystem.\n")
-    p.add_run("• Drivetrain & Components: ").bold = True
-    p.add_run(
-        "Heavy-duty mechanical transmissions (Fast Gear), specialized drive axles (Hande Axle), hydraulic systems (Linde Hydraulics), and electronic control units (ECU).\n")
-    p.add_run("• Smart Logistics & Warehouse Automation: ").bold = True
-    p.add_run(
-        "Supply chain automation, automated guided vehicles (AGVs), software platforms, and industrial forklift trucks managed through majority-owned KION Group AG (including Linde Material Handling and Dematic).\n")
-    p.add_run("• New Energy & Alternative Powertrains: ").bold = True
-    p.add_run(
-        "Pure electric drive axles, high-pressure common-rail natural gas powertrains (WP13NG/WP15NG), and commercial hydrogen fuel cell stacks.")
-
-    add_h2(doc, "Revenue Mix & Strategic Segment Concentration")
-
-    # Table 1: Revenue Mix
-    t1 = doc.add_table(rows=5, cols=4)
-    t1_widths = [2.2, 1.2, 1.3, 2.2]
-    t1_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t1 = ["Operating Segment", "% of Total Revenue", "Strategic Margin Profile",
-                  "Core Economic Role / Value Driver"]
-    for idx, h in enumerate(headers_t1):
-        t1.cell(0, idx).paragraphs[0].text = h
-
-    data_t1 = [
-        ["Smart Logistics (KION Group AG)", "39.3%", "Moderate (10%-12% EBITDA)",
-         "Global counter-cyclical cash flow & automation growth"],
-        ["Commercial Vehicles & Components", "29.8%", "Volume Base (4%-6% Net)",
-         "Vehicle integration & Golden Powertrain pull-through"],
-        ["Engine Segment (External & Internal)", "22.8%", "High Margin (15%-22% EBIT)",
-         "Core technological control point & pricing power engine"],
-        ["Agricultural & Other Equipment", "8.1%", "Stable (8%-10% Operating)",
-         "Synergistic off-highway engine utilization expansion"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t1):
-        for c_idx, val in enumerate(row_data):
-            t1.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t1, t1_widths, t1_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Economic Utility & Pain Points Solved")
-    p = add_p(doc)
-    p.add_run("Weichai solves three critical economic bottlenecks for its B2B customers:\n")
-    p.add_run(
-        "1. High Freight Total Cost of Ownership (TCO): Fuel costs represent 30%-40% of fleet operating expenses. Weichai's commercialized diesel engines achieve >53% brake thermal efficiency (BTE), cutting fuel consumption by 5%-8% relative to peer averages.\n")
-    p.add_run(
-        "2. Mission-Critical Grid Backstop for AIDC: AI data centers and industrial infrastructure require high-density, instant-start backup power generation. Weichai's large-bore engines provide high power density and reliable emergency start capabilities.\n")
-    p.add_run(
-        "3. Tightening Regulatory Emission Mandates: Commercial fleets facing strict China VIb and Euro VII emission standards rely on Weichai's integrated post-treatment systems and high-efficiency natural gas platforms.")
-
-    # ==========================================
-    # MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN
-    # ==========================================
-    add_h1(doc, "2. Industry Architecture & Competitive Value Chain")
-
-    p = add_p(doc)
-    p.add_run(
-        "The commercial vehicle powertrain and intralogistics industries are characterized by high capital intensity, strict emissions compliance barriers, and significant design-in switching costs. The global powertrain market expands at a steady 3.5%-4.5% CAGR, while high-bore data center backup power and warehouse automation grow at faster 8%-11% trajectories.")
-
-    add_h2(doc, "Value Chain Profit Pool Mapping: Valleys vs. Mountains")
-
-    # Table 2: Profit Pool Mapping
-    t2 = doc.add_table(rows=4, cols=4)
-    t2_widths = [1.8, 1.3, 1.4, 2.4]
-    t2_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t2 = ["Value Chain Node", "Profit Pool Classification", "Operating Margin Range",
-                  "Value Capture Mechanism & Barriers"]
-    for idx, h in enumerate(headers_t2):
-        t2.cell(0, idx).paragraphs[0].text = h
-
-    data_t2 = [
-        ["Standard Truck Chassis Assembly", "The Valley (Commoditized)", "3.0% - 5.0% Net",
-         "Low differentiation, intense domestic price competition"],
-        ["High-Efficiency ICE & LNG Engines", "The Mountain (Control Point)", "15.0% - 22.0% EBIT",
-         "Thermal efficiency IP, ECU software calibration, design-in lock"],
-        ["Large-Bore AIDC Backup Generators", "The Mountain (Control Point)", "20.0% - 25.0% EBIT",
-         "Custom power density, rigorous reliability certifications"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t2):
-        for c_idx, val in enumerate(row_data):
-            t2.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t2, t2_widths, t2_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Market Share Distribution & Competitive Matrix")
-
-    # Table 3: Market Share
-    t3 = doc.add_table(rows=5, cols=4)
-    t3_widths = [1.8, 1.5, 1.5, 2.1]
-    t3_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t3 = ["Competitor / Player", "China Heavy Engine Share", "China LNG Engine Share",
-                  "Key Strategic Advantage / Positioning"]
-    for idx, h in enumerate(headers_t3):
-        t3.cell(0, idx).paragraphs[0].text = h
-
-    data_t3 = [
-        ["Weichai Power (2338.HK)", "30.0% - 35.0% (Rank 1)", ">60.0% (Dominant)",
-         "Golden Powertrain ecosystem, lowest unit cost, >53% BTE"],
-        ["Yuchai Machinery Group", "10.0% - 12.0% (Rank 2)", "12.0% - 15.0%",
-         "Strong in medium-duty and bus engines, weaker in LNG"],
-        ["FAW Jiefang Power", "12.0% - 15.0% (Captive)", "<10.0%",
-         "In-house supply for FAW trucks, limited external sales"],
-        ["Cummins JVs (DCEC / Foton)", "12.0% - 14.0% (Combined)", "10.0% - 12.0%",
-         "Global technology standard, premium fleet brand equity"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t3):
-        for c_idx, val in enumerate(row_data):
-            t3.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t3, t3_widths, t3_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    # ==========================================
-    # MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE
-    # ==========================================
-    add_h1(doc, "3. Corporate Biography, Governance Architecture & Alignment")
-
-    add_h2(doc, "Chronological Narrative Biography")
-    p = add_p(doc)
-    p.add_run(
-        "Weichai Power traces its origin to 1946 with the founding of Weifang Diesel Engine Works in Shandong. Reengineered into a joint-stock company in 2002, Weichai listed on the Hong Kong Stock Exchange (2338.HK) in 2004 to build modern production infrastructure. In 2005, management executed a pivotal vertical integration by acquiring Torch Automobile Group, gaining control of Shaanxi Heavy Duty Automobile and Fast Gear. This created China's first integrated commercial vehicle powertrain loop—the 'Golden Powertrain'. In 2012, Weichai expanded globally by acquiring a controlling stake in German intralogistics leader KION Group AG for over €700M. Following the retirement of long-time Chairman Tan Xuguang in August 2024, executive leadership transitioned seamlessly to Chairman Ma Changhai and CEO Wang Decheng.")
-
-    add_h2(doc, "Governance, Shareholding Structure & Alignment Table")
-
-    # Table 4: Governance
-    t4 = doc.add_table(rows=4, cols=4)
-    t4_widths = [2.0, 1.8, 1.4, 1.7]
-    t4_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t4 = ["Shareholder / Executive Entity", "Holding Type / Title", "Equity Stake % / Shares",
-                  "Governance Alignment & Mandate"]
-    for idx, h in enumerate(headers_t4):
-        t4.cell(0, idx).paragraphs[0].text = h
-
-    data_t4 = [
-        ["Weichai Holding Group Co., Ltd.", "Direct Controlling Shareholder", "16.3% - 17.5% (A-Shares)",
-         "State-owned holding vehicle under Shandong SASAC"],
-        ["HKSCC Nominees Limited", "Public Institutional H-Shares", "22.1% (H-Shares)",
-         "Global institutional float on HKEX"],
-        ["Shandong Heavy Industry Group (SHIG)", "Ultimate Beneficial Owner (UBO)", "100% Control of Parent",
-         "Provincial SASAC governance & strategic capital oversight"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t4):
-        for c_idx, val in enumerate(row_data):
-            t4.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t4, t4_widths, t4_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    # ==========================================
-    # MODULE 4: BALANCE SHEET FORTITUDE & LEVERAGE
-    # ==========================================
-    add_h1(doc, "4. Balance Sheet Fortitude & Financial Leverage Audit")
-
-    p = add_p(doc)
-    p.add_run("Comprehensive Debt Audit Rule: ").bold = True
-    p.add_run(
-        "To eliminate leverage understatement, Total Comprehensive Financial Debt is strictly defined as Short-Term Debt + Long-Term Debt + Capitalized Lease Liabilities (IFRS 16 / ASC 842).\n")
-    p.add_run("Total Debt = Short-Term Debt + Long-Term Debt + Capitalized Lease Liabilities")
-
-    add_h2(doc, "The Comprehensive Financial Leverage Ledger")
-
-    # Table 5: Solvency Ledger
-    t5 = doc.add_table(rows=8, cols=5)
-    t5_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    t5_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.RIGHT]
-
-    headers_t5 = ["Core Solvency Metric (RMB Million)", "FY2023", "FY2024", "FY2025", "3-Year Trend"]
-    for idx, h in enumerate(headers_t5):
-        t5.cell(0, idx).paragraphs[0].text = h
-
-    data_t5 = [
-        ["Short-Term Debt & Current Portion", "16,784.13", "22,772.44", "9,354.64", "Deleveraged"],
-        ["Long-Term Debt (Bonds/Notes/Loans)", "26,910.02", "15,633.13", "18,247.95", "Reduced"],
-        ["Capitalized Lease Liabilities (IFRS 16)", "4,336.71", "4,831.60", "5,346.22", "Controlled"],
-        ["Total Comprehensive Financial Debt", "48,030.86", "43,237.17", "32,948.81", "-31.4% Total Reduction"],
-        ["(-) Cash & Short-Term Investments", "92,856.87", "72,066.93", "68,712.66", "Strong Cash Buffer"],
-        ["Net Financial Debt (Cash)", "(44,826.01)", "(28,829.76)", "(35,763.85)", "Fortress Net Cash"],
-        ["Total Shareholder Equity", "112,685.73", "121,958.66", "131,062.02", "Expanding Book Value"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t5):
-        for c_idx, val in enumerate(row_data):
-            t5.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t5, t5_widths, t5_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Solvency Targets & Credit Horizon")
-
-    # Table 6: Solvency Targets
-    t6 = doc.add_table(rows=4, cols=5)
-    t6_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    t6_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.CENTER]
-
-    headers_t6 = ["Leverage & Solvency Ratio", "FY2023", "FY2024", "FY2025", "Risk Threshold Audit"]
-    for idx, h in enumerate(headers_t6):
-        t6.cell(0, idx).paragraphs[0].text = h
-
-    data_t6 = [
-        ["Total Debt / Equity (D/E)", "0.426x", "0.355x", "0.251x", "Pristine Deleveraging"],
-        ["Operating Cash Flow Baseline (RMB M)", "27,531.85", "26,094.00", "28,680.00", "Highly Consistent"],
-        ["Debt Clearance Horizon (Total Debt / OCF)", "1.74 Years", "1.66 Years", "1.15 Years",
-         "PRISTINE (< 4.0x Flag)"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t6):
-        for c_idx, val in enumerate(row_data):
-            t6.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t6, t6_widths, t6_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "3-Step DuPont Decomposition Vector")
-
-    # Table 7: DuPont
-    t7 = doc.add_table(rows=5, cols=5)
-    t7_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    t7_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t7 = ["DuPont Layer", "FY2023", "FY2024", "FY2025", "Structural Analysis"]
-    for idx, h in enumerate(headers_t7):
-        t7.cell(0, idx).paragraphs[0].text = h
-
-    data_t7 = [
-        ["(1) Net Profit Margin (%)", "5.24%", "6.62%", "6.32%", "Margin expansion via LNG/AIDC engines"],
-        ["(2) Asset Turnover Ratio (x)", "0.640x", "0.627x", "0.631x", "Stable global asset velocity"],
-        ["(3) Equity Multiplier (x)", "2.966x", "2.819x", "2.804x", "Contracting leverage layer"],
-        ["(=) Return on Equity (ROE %)", "9.95%", "11.70%", "11.18%", "Quality margin-driven ROE"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t7):
-        for c_idx, val in enumerate(row_data):
-            t7.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t7, t7_widths, t7_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Asset Substance & Impairment Testing")
-    p = add_p(doc)
-    p.add_run("• Goodwill & Intangible Concentration: ").bold = True
-    p.add_run(
-        "Goodwill (RMB 25,268.78M) + Net Intangibles (RMB 22,338.18M) = RMB 47,606.96M, representing 12.96% of Total Assets (RMB 367,475.60M).\n")
-    p.add_run("• Tangible Book Value Equity Core: ").bold = True
-    p.add_run(
-        "RMB 131,062.02M Total Equity minus RMB 47,606.96M Intangibles = RMB 83,455.06M in hard tangible equity value.")
-
-    # ==========================================
-    # MODULE 5: EARNINGS QUALITY & CASH FLOW
-    # ==========================================
-    add_h1(doc, "5. Earnings Quality & Cash Flow Physics Audit")
-
-    p = add_p(doc)
-    p.add_run("Owner's Earnings Formula: ").bold = True
-    p.add_run("OE = Attributable NOPLAT + Non-Cash D&A - Maintenance CapEx - Working Capital Investment (WCInv)")
-
-    add_h2(doc, "Revenue-to-Cash Conversion Ledger")
-
-    # Table 8: Cash Conversion
-    t8 = doc.add_table(rows=6, cols=5)
-    t8_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    t8_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.RIGHT]
-
-    headers_t8 = ["Cash Generation Metric (RMB M)", "FY2023", "FY2024", "FY2025", "3-Year Average / Trend"]
-    for idx, h in enumerate(headers_t8):
-        t8.cell(0, idx).paragraphs[0].text = h
-
-    data_t8 = [
-        ["Net Income (Consolidated)", "11,211.61", "14,277.68", "13,680.32", "13,056.54 Avg"],
-        ["(+) Non-Cash D&A", "11,909.00", "12,668.00", "13,438.00", "12,671.67 Avg"],
-        ["(-) Estimated Maintenance CapEx", "8,336.30", "8,867.60", "9,406.60", "70.0% of D&A Proxy"],
-        ["(=) Owner's Earnings (OE)", "14,784.31", "18,078.08", "17,711.72", "16,858.04 Avg"],
-        ["OE Conversion Ratio (OE / Net Income)", "131.87%", "126.62%", "129.47%", "129.32% Avg (Pristine)"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t8):
-        for c_idx, val in enumerate(row_data):
-            t8.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t8, t8_widths, t8_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Capital Intensity & Operational Velocity Matrix")
-
-    # Table 9: Velocity Matrix
-    t9 = doc.add_table(rows=4, cols=5)
-    t9_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    t9_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t9 = ["Efficiency Metric", "FY2023", "FY2024", "FY2025", "Core Diagnostic Analysis"]
-    for idx, h in enumerate(headers_t9):
-        t9.cell(0, idx).paragraphs[0].text = h
-
-    data_t9 = [
-        ["Gross Profit Margin (%)", "19.90%", "21.90%", "21.00%", "5Y GPM Standard Dev (σ) = 1.64% (Stable)"],
-        ["Capital Intensity Ratio (CapEx / OCF)", "43.26%", "47.59%", "45.81%", "3Y Avg = 45.55% (Capital Efficient)"],
-        ["Cash Conversion Cycle (CCC Days)", "31.82 Days", "33.74 Days", "32.10 Days",
-         "DIO: 71.4 + DSO: 42.1 - DPO: 81.4"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t9):
-        for c_idx, val in enumerate(row_data):
-            t9.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t9, t9_widths, t9_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    # ==========================================
-    # MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY
-    # ==========================================
-    add_h1(doc, "6. Strategic Franchise Moat & Longevity Judgment")
-
-    add_h2(doc, "Structural Defense Matrix (1-5 Scoring)")
-
-    # Table 10: Moat Matrix
-    t10 = doc.add_table(rows=5, cols=3)
-    t10_widths = [2.2, 0.8, 3.9]
-    t10_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t10 = ["Strategic Moat Pillar", "Score", "Strategic Evidence Evaluation & Empirical Justification"]
-    for idx, h in enumerate(headers_t10):
-        t10.cell(0, idx).paragraphs[0].text = h
-
-    data_t10 = [
-        ["Customer Lock-In & Switching Cost", "4 / 5",
-         "Deep multi-year design-in integration with truck OEMs; 24-36 month chassis re-platforming barriers."],
-        ["Unit Economic Scale Protections", "4 / 5",
-         "Absolute scale leader in Weifang foundry production; low-cost Golden Powertrain loop protects margins."],
-        ["CAP Longevity (Competitive Period)", "3 / 5",
-         "Robust 5-10Y perimeter in long-haul LNG/diesel and AIDC power; gradual erosion risk in short-haul BEVs."],
-        ["Antifragile Structural Resilience", "4 / 5",
-         "Dual hedge: Natural gas demand surges when diesel troughs; KION logistics provides overseas cash flow."]
-    ]
-
-    for r_idx, row_data in enumerate(data_t10):
-        for c_idx, val in enumerate(row_data):
-            t10.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t10, t10_widths, t10_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "Quality Score & Asset Categorization Summary")
-    p = add_p(doc)
-    p.add_run("• Total Pillar Score: ").bold = True
-    p.add_run("15 / 20\n")
-    p.add_run("• Quality Score Calculation: ").bold = True
-    p.add_run("(15 / 20) * 100% = 75.0%\n")
-    p.add_run("• Asset Categorization: ").bold = True
-    p.add_run("GOOD Asset (Threshold: 60.0% <= Score < 80.0%)\n")
-    p.add_run("• Primary Moat Vector: ").bold = True
-    p.add_run("Low-Cost Scale Leadership & Integrated Powertrain Ecosystem Lock-In.\n")
-    p.add_run("• Pricing Power Proof: ").bold = True
-    p.add_run(
-        "Low 5-year Gross Profit Margin standard deviation (σ = 1.64%) proves an ability to pass through raw material cost inflation (steel, iron, palladium) to OEMs and fleet buyers.")
-
-    add_h2(doc, "The 10-Year Terminal Failure Vector ('The Kill Shot')")
-    p = add_p(doc)
-    p.add_run("Existential Degradation Catalyst (Score: 3/5 Vulnerability): ").bold = True
-    p.add_run(
-        "Rapid Cost Parity and Energy Density Breakthroughs in Heavy-Duty Commercial Vehicle Electrification (BEV/Solid-State Batteries). If battery energy density doubles while pack costs fall significantly, battery-electric heavy trucks will become TCO-accretive for long-haul routes (>800 km). This would bypass internal combustion engines and mechanical transmissions entirely, disintermediating Weichai's 'Golden Powertrain' value capture node.")
-
-    add_h2(doc, "Business Quality Verdict")
-    p = add_p(doc)
-    p.add_run(
-        "Weichai Power represents a high-quality industrial compounder operating an efficient cash conversion machine, supported by an average Owner's Earnings conversion ratio of 129.32% and a net cash balance sheet of RMB 35.76B. Its strategic moat is well-defended in heavy-duty natural gas transport and large-bore data center power generation over a 5-to-10-year horizon. While long-term commercial vehicle powertrain electrification presents a secular substitution vector, Weichai's strong balance sheet and intralogistics diversification ensure high structural resilience.")
-
-    # ==========================================
-    # MODULE 7: INTRINSIC VALUATION & ACTION MATRIX
-    # ==========================================
-    add_h1(doc, "7. Intrinsic Valuation & Action Price Matrix")
-
-    add_h2(doc, "Quality-to-Penalty Translation Audit")
-    p = add_p(doc)
-    p.add_run("• Max MoS Penalty Cap: ").bold = True
-    p.add_run("20.0%\n")
-    p.add_run("• MoS Penalty Premium Formula: ").bold = True
-    p.add_run("MoS_Penalty_Premium = (1 - Quality_Score) * 20.0%\n")
-    p.add_run("• Calculated MoS Penalty: ").bold = True
-    p.add_run("(1 - 0.7500) * 20.0% = +5.00% Required Hurdle Premium")
-
-    add_h2(doc, "First-Principles Valuation Inputs Table")
-
-    # Table 11: Inputs
-    t11 = doc.add_table(rows=7, cols=3)
-    t11_widths = [2.5, 1.5, 2.9]
-    t11_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t11 = ["Valuation Input Parameter", "Input Value", "Analytical Source & Methodology"]
-    for idx, h in enumerate(headers_t11):
-        t11.cell(0, idx).paragraphs[0].text = h
-
-    data_t11 = [
-        ["Baseline Owner's Earnings (OE_0)", "RMB 6,963.90 Million",
-         "FY2025 Owner's Earnings (NOPLAT + D&A - Maint CapEx - WCInv)"],
-        ["FX Rate (Reporting to Market)", "1.1622 HKD / CNY", "Spot conversion rate (1 CNY = 1.1622 HKD)"],
-        ["Total Shares Outstanding", "8,570.73 Million", "Consolidated diluted share count"],
-        ["Normalized OE_0 per share", "HKD 0.9443 / share", "Baseline OE_0 converted to HKD per share"],
-        ["Net Cash Per Share Floor", "HKD 4.840 / share", "Net Cash RMB 35,763.85M converted to HKD divided by shares"],
-        ["Sustainable OE Growth Rate (g)", "5.50% Annualized",
-         "Baseline compounding rate across commercial & power gen units"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t11):
-        for c_idx, val in enumerate(row_data):
-            t11.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t11, t11_widths, t11_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-    add_h2(doc, "First-Principles Value Bridge Equations")
-    p = add_p(doc)
-    p.add_run("1. Year-3 Compounded OE per share (OE_3):\n").bold = True
-    p.add_run("   OE_3 = OE_0 * (1 + g)^3 = 0.9443 * (1 + 0.055)^3 = HKD 1.1088 per share\n\n")
-    p.add_run("2. Terminal Valuation (EV_3) at 10.0% Yield Hurdle (10x Exit Multiple):\n").bold = True
-    p.add_run("   EV_3 = OE_3 / 0.1000 = 1.1088 / 0.1000 = HKD 11.088 per share\n\n")
-    p.add_run("3. Year-3 Expected Intrinsic Equity Value (Equity Value_3):\n").bold = True
-    p.add_run("   Equity Value_3 = EV_3 + Net Cash Per Share = 11.088 + 4.840 = HKD 15.928 per share\n\n")
-    p.add_run("4. Action Price Target Formula:\n").bold = True
-    p.add_run("   Adjusted Hurdle = Base Hurdle + MoS Penalty Premium (5.00%)\n")
-    p.add_run("   Action Price Target = Equity Value_3 / ((1 + Adjusted Hurdle)^3)")
-
-    add_h2(doc, "Intrinsic Action Price Matrix Table")
-
-    # Table 12: Action Matrix
-    t12 = doc.add_table(rows=6, cols=6)
-    t12_widths = [1.5, 0.9, 0.9, 1.0, 1.1, 1.5]
-    t12_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    headers_t12 = ["Target Tier / Signal", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Intrinsic Entry Price",
-                   "Valuation Rationale / Threshold"]
-    for idx, h in enumerate(headers_t12):
-        t12.cell(0, idx).paragraphs[0].text = h
-
-    data_t12 = [
-        ["Strong MoS Entry", "30.0%", "+5.00%", "35.0%", "HKD 6.47",
-         "Deep value accumulation entry offering maximum return margin"],
-        ["Standard Value Entry", "20.0%", "+5.00%", "25.0%", "HKD 8.16",
-         "Fair buy-side entry threshold for 20% net base return"],
-        ["Fair Value Threshold", "10.0%", "+5.00%", "15.0%", "HKD 10.47",
-         "Intrinsic cost basis floor matching terminal yield"],
-        ["Full Valuation / Exit", "4.0%", "+5.00%", "9.0%", "HKD 12.30",
-         "Upper boundary of intrinsic fair value; consider trimming"],
-        ["Overvalued Boundary", "0.0%", "+5.00%", "5.0%", "HKD 13.76",
-         "Absolute ceiling; zero base hurdle entry threshold"]
-    ]
-
-    for r_idx, row_data in enumerate(data_t12):
-        for c_idx, val in enumerate(row_data):
-            t12.cell(r_idx + 1, c_idx).paragraphs[0].text = val
-
-    format_table_headers_and_cells(t12, t12_widths, t12_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(8)
-
-    # Save Document
-    doc.save(output_filename)
-    print(f"Report successfully generated: {output_filename}")
-
-
-if __name__ == "__main__":
-    build_report()
+  p = doc.add_paragraph()
+  p.paragraph_format.space_before = Pt(8)
+  p.paragraph_format.space_after = Pt(2)
+  p.paragraph_format.keep_with_next = True
+  run = p.add_run(text)
+  run.font.name = 'Arial'
+  run.font.size = Pt(10.5)
+  run.font.bold = True
+  run.font.color.rgb = RGBColor(16, 44, 87)  # Primary Accent
+  return p
+
+
+def add_callout_box(doc, text_list):
+  table = doc.add_table(rows=1, cols=1)
+  table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  table.autofit = False
+
+  cell = table.cell(0, 0)
+  cell.width = Inches(6.9)  # 8.5 - 2*0.8
+  set_cell_background(cell, 'F0F4F8')  # Callout Background
+  set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
+
+  tcPr = cell._tc.get_or_add_tcPr()
+  tcBorders = parse_xml(
+      f'<w:tcBorders {nsdecls("w")}><w:top w:val="none"/><w:left w:val="single"'
+      ' w:sz="24" w:space="0" w:color="102C57"/><w:bottom'
+      ' w:val="none"/><w:right w:val="none"/></w:tcBorders>'
+  )
+  tcPr.append(tcBorders)
+
+  p = cell.paragraphs[0]
+  p.paragraph_format.space_after = Pt(4)
+  p.paragraph_format.line_spacing = 1.15
+  run = p.add_run(text_list[0])
+  run.font.name = 'Arial'
+  run.font.size = Pt(10)
+  run.font.bold = True
+  run.font.color.rgb = RGBColor(16, 44, 87)
+
+  for t in text_list[1:]:
+    p2 = cell.add_paragraph()
+    p2.paragraph_format.space_after = Pt(4)
+    p2.paragraph_format.line_spacing = 1.15
+    run2 = p2.add_run(t)
+    run2.font.name = 'Arial'
+    run2.font.size = Pt(9.5)
+    run2.font.color.rgb = RGBColor(40, 40, 40)
+
+  doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
+
+def format_table(
+    table, col_widths, col_alignments, header_bg='102C57', border_color='D1D5DB'
+):
+  table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  table.autofit = False
+
+  for r_idx, row in enumerate(table.rows):
+    if r_idx == 0:
+      make_row_header(row)
+    else:
+      make_row_cant_split(row)
+
+    is_zebra = r_idx > 0 and r_idx % 2 == 1
+    bg_color = (
+        header_bg
+        if r_idx == 0
+        else ('F9FAFB' if is_zebra else 'FFFFFF')
+    )
+
+    for c_idx, cell in enumerate(row.cells):
+      cell.width = col_widths[c_idx]
+      set_cell_background(cell, bg_color)
+      set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
+
+      tcPr = cell._tc.get_or_add_tcPr()
+      tcBorders = parse_xml(
+          f'<w:tcBorders {nsdecls("w")}>'
+          f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+          f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+          f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+          f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{border_color}"/>'
+          f'</w:tcBorders>'
+      )
+      tcPr.append(tcBorders)
+
+      p = cell.paragraphs[0]
+      p.alignment = col_alignments[c_idx]
+      p.paragraph_format.space_after = Pt(0)
+      p.paragraph_format.line_spacing = 1.15
+
+      for run in p.runs:
+        run.font.name = 'Arial'
+        if r_idx == 0:
+          run.font.size = Pt(9)
+          run.font.bold = True
+          run.font.color.rgb = RGBColor(255, 255, 255)
+        else:
+          run.font.size = Pt(9)
+          run.font.color.rgb = RGBColor(40, 40, 40)
+
+
+def populate_table_data(table, data):
+  for r_idx, row_data in enumerate(data):
+    row = table.rows[r_idx]
+    for c_idx, val in enumerate(row_data):
+      cell = row.cells[c_idx]
+      p = cell.paragraphs[0]
+      p.text = str(val)
+
+
+def build_report(output_filename='0788.HK_Equity_Research_Report.docx'):
+  doc = Document()
+
+  # 1. Page Margins (0.8 inches on all sides)
+  sections = doc.sections
+  for section in sections:
+    section.top_margin = Inches(0.8)
+    section.bottom_margin = Inches(0.8)
+    section.left_margin = Inches(0.8)
+    section.right_margin = Inches(0.8)
+
+  # 2. Document Header / Title
+  p_title = doc.add_paragraph()
+  p_title.paragraph_format.space_before = Pt(0)
+  p_title.paragraph_format.space_after = Pt(2)
+  r_title = p_title.add_run('CHINA TOWER CORPORATION LIMITED (0788.HK)')
+  r_title.font.name = 'Arial'
+  r_title.font.size = Pt(22)
+  r_title.font.bold = True
+  r_title.font.color.rgb = RGBColor(16, 44, 87)  # Primary Accent
+
+  p_sub = doc.add_paragraph()
+  p_sub.paragraph_format.space_before = Pt(0)
+  p_sub.paragraph_format.space_after = Pt(8)
+  r_sub = p_sub.add_run(
+      'INSTITUTIONAL EQUITY RESEARCH & FORENSIC AUDIT REPORT'
+  )
+  r_sub.font.name = 'Arial'
+  r_sub.font.size = Pt(11)
+  r_sub.font.bold = True
+  r_sub.font.color.rgb = RGBColor(53, 89, 142)  # Secondary Accent
+
+  # 3. Header Meta Box (2x2 Table)
+  timestamp_str = datetime.now().strftime('%Y-%m-%d %H:%M UTC')
+  meta_table = doc.add_table(rows=2, cols=2)
+  meta_data = [
+      [
+          'Target Entity: China Tower Corporation Ltd. (0788.HK)',
+          'Sector: Telecommunications Infrastructure',
+      ],
+      [
+          f'Report Timestamp: {timestamp_str}',
+          'Quality Score: 87.5% (GREAT) | Primary Moat: Co-Location Scale &'
+          ' State Monopoly',
+      ],
+  ]
+  populate_table_data(meta_table, meta_data)
+  format_table(
+      meta_table,
+      [Inches(3.45), Inches(3.45)],
+      [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT],
+      header_bg='F4F6F9',
+      border_color='D1D5DB',
+  )
+
+  # Style meta table text
+  for r_idx, row in enumerate(meta_table.rows):
+    for cell in row.cells:
+      for p in cell.paragraphs:
+        for run in p.runs:
+          run.font.size = Pt(9)
+          run.font.bold = True
+          run.font.color.rgb = RGBColor(16, 44, 87)
+
+  doc.add_paragraph().paragraph_format.space_after = Pt(4)
+
+  # Executive Callout Box
+  add_callout_box(doc, [
+      'EXECUTIVE AUDIT SUMMARY & CORE INVESTMENT THESIS',
+      (
+          'China Tower Corporation Limited (0788.HK) operates as an'
+          ' indispensable, state-backed utility framework controlling over 90%'
+          " of mainland China's passive wireless telecommunications tower"
+          ' infrastructure. By consolidating the tower assets of China Mobile,'
+          ' China Telecom, and China Unicom, China Tower converts passive'
+          ' infrastructure leasing into highly predictable, subscription-like'
+          ' cash flows. As major 5G macro construction moderates, capital'
+          ' intensity (CapEx/OCF) has dropped from 96.6% down to 63.5%,'
+          ' unlocking substantial free cash flow. With cash balances'
+          ' exceeding total financial debt (transitioning into a Net Cash'
+          ' position of RMB 13.6B in FY2025) and dividend payout ratios raised'
+          ' to 77%, China Tower represents an ultra-defensive, high-cash-conversion'
+          " franchise with a 204.3% Owner's Earnings conversion ratio."
+      ),
+  ])
+
+  # ---------------------------------------------------------
+  # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE')
+
+  add_h2(doc, '1.1 Proprietary Product & Service Stack (What)')
+  add_p(
+      doc,
+      'China Tower Corporation Limited operates an integrated infrastructure'
+      " platform organized around its core 'One Core and Two Wings' strategic"
+      ' corporate framework. The enterprise deconstructs its operational'
+      ' delivery across four primary business pillars:',
+  )
+  add_p(
+      doc,
+      '• Tower Business (Core): Provision of macro tower site space, micro'
+      ' tower sites, power distribution systems, and civil infrastructure to'
+      ' Wireless Telecommunications System Providers (TSPs). Passive towers'
+      ' host carrier antennas, remote radio units (RRUs), and base station'
+      ' equipment.',
+      bold=True,
+  )
+  add_p(
+      doc,
+      '• Indoor Distributed Antenna System (DAS) Business: Engineering and'
+      ' operational delivery of indoor wireless coverage solutions across'
+      ' commercial real estate, transportation hubs, subways, and high-speed'
+      ' railway tunnels.',
+      bold=True,
+  )
+  add_p(
+      doc,
+      '• Smart Tower Business (Wing 1): Commercializing tower site assets,'
+      ' edge computing capacity, and spatial monitoring sensors for mid-band'
+      ' visual sensing across environmental protection, forestry, flood'
+      ' prevention, and transportation.',
+      bold=True,
+  )
+  add_p(
+      doc,
+      '• Energy Business (Wing 2): Deploying tower power infrastructure,'
+      ' battery storage systems, and smart charging networks to deliver'
+      ' electric two-wheeler battery swapping services (for food delivery and'
+      " courier fleets) and enterprise power backup ('Energy Butler').",
+      bold=True,
+  )
+
+  add_h2(doc, '1.2 Revenue Mix & Divisional Strategic Roles')
+  add_p(
+      doc,
+      'The consolidated operating revenue mix demonstrates steady growth and'
+      ' diversification from core macro towers toward high-margin digital'
+      ' monitoring and energy services:',
+  )
+
+  rev_table = doc.add_table(rows=6, cols=6)
+  rev_data = [
+      [
+          'Strategic Business Division',
+          'FY2023 (RMB M)',
+          'FY2024 (RMB M)',
+          'FY2025 (RMB M)',
+          'FY2025 Share (%)',
+          'Strategic Structural Role',
+      ],
+      [
+          'Tower Business (Macro)',
+          '75,023',
+          '75,689',
+          '75,498',
+          '75.2%',
+          'Core cash cow; passive macro leasing',
+      ],
+      [
+          'DAS Business (Indoor)',
+          '7,140',
+          '8,430',
+          '9,928',
+          '9.9%',
+          'High-density venue coverage expansion',
+      ],
+      [
+          'Smart Tower Business',
+          '7,283',
+          '8,911',
+          '10,172',
+          '10.1%',
+          'High-margin spatial AI & edge sensing',
+      ],
+      [
+          'Energy Business',
+          '4,214',
+          '4,477',
+          '4,813',
+          '4.8%',
+          'E-two-wheeler battery swapping & power backup',
+      ],
+      [
+          'Total Operating Revenue',
+          '94,009',
+          '97,772',
+          '100,411',
+          '100.0%',
+          'Consolidated operating revenue engine',
+      ],
+  ]
+  populate_table_data(rev_table, rev_data)
+  format_table(
+      rev_table,
+      [
+          Inches(1.6),
+          Inches(0.9),
+          Inches(0.9),
+          Inches(0.9),
+          Inches(0.9),
+          Inches(1.7),
+      ],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '1.3 Economic Utility & Pain Points Solved (Why)')
+  add_p(
+      doc,
+      'China Tower resolves fundamental capital allocation and operational'
+      " bottlenecks for China's three state-owned telecom operators:",
+  )
+  add_p(
+      doc,
+      "1. Elimination of Duplicate CapEx: Prior to China Tower's inception in"
+      ' 2014, China Mobile, China Telecom, and China Unicom independently'
+      ' acquired land rights, erected redundant steel towers, and established'
+      ' separate utility grid connections. Co-location sharing reduces total'
+      ' capital expenditure per site by over 40% to 50%.',
+  )
+  add_p(
+      doc,
+      '2. Site Access & Permitting Friction: Municipal zoning and site'
+      ' procurement represent major deployment bottlenecks. China Tower'
+      ' leverages state-backed municipal co-coordination rights to secure'
+      ' strategic rooftop, street-pole, and highway rights-of-way.',
+  )
+  add_p(
+      doc,
+      '3. Tangible Tenant ROI Multipliers: Additional tenants added to existing'
+      " towers ('tenancy ratio expansion') require minimal incremental capital"
+      ' expenditure (~10% to 15% of initial build cost), dropping incremental'
+      ' rental revenues almost directly into operating EBITDA.',
+  )
+
+  add_h2(doc, '1.4 Operational Delivery & Monetization Engine (How)')
+  add_p(
+      doc,
+      'Monetization is executed through multi-year Commercial Pricing'
+      ' Agreements with telecom operators. Under these agreements (5-year'
+      ' contractual terms through end of 2027), base price discounts are'
+      ' offered for co-located sites (e.g., 30% to 40% base rental discounts'
+      ' for shared towers). Rentals are collected monthly in advance, yielding'
+      ' a negative cash conversion cycle (-21.0 days in FY2025).',
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN')
+
+  add_h2(doc, '2.1 TAM & Macro Growth Vectors')
+  add_p(
+      doc,
+      'The total addressable market for telecommunications infrastructure in'
+      ' mainland China is virtually fully covered by China Tower. Market'
+      ' expansion is driven by four secular growth vectors: (1) 5G network'
+      ' densification and mid-band radio upgrades; (2) 5G-Advanced and'
+      ' satellite-terrestrial integration; (3) IoT and AI spatial video'
+      " monitoring under state 'Digital China' mandates; and (4) urban green"
+      ' mobility battery swapping infrastructure.',
+  )
+
+  add_h2(doc, '2.2 Value Chain Profit Pool Mapping')
+  add_p(
+      doc,
+      'Deconstructing the telecom infrastructure value chain reveals'
+      ' significant margin divergence across nodes:',
+  )
+
+  vc_table = doc.add_table(rows=6, cols=6)
+  vc_data = [
+      [
+          'Value Chain Node',
+          'Primary Participants',
+          'Gross Margin Profile',
+          'Capital Intensity',
+          'Profit Pool Concentration',
+          'Structural Control Level',
+      ],
+      [
+          'Raw Materials & Steel Fabrication',
+          'Local Steel Fabricators',
+          '8.0% - 12.0%',
+          'Moderate',
+          'Low (Commoditized Valley)',
+          'Low Control',
+      ],
+      [
+          'Active Radio Equipment',
+          'Huawei, ZTE, Ericsson',
+          '25.0% - 35.0%',
+          'High R&D',
+          'Moderate-High',
+          'High Tech Moat',
+      ],
+      [
+          'Passive Infrastructure Leasing',
+          'China Tower Corporation',
+          '33.0% - 35.0%',
+          'High Capital',
+          'High (High-Margin Mountain)',
+          'Absolute Monopoly Control',
+      ],
+      [
+          'Telecom Carrier Operations',
+          'China Mobile, Telecom, Unicom',
+          '28.0% - 32.0%',
+          'High Spectrum',
+          'High Revenue / Moderated Margin',
+          'High Buyer Power',
+      ],
+      [
+          'Enterprise Edge Sensing',
+          'China Tower Smart Tower',
+          '40.0% - 50.0%',
+          'Low-Moderate',
+          'Expanding Profit Pool',
+          'High Growth Potential',
+      ],
+  ]
+  populate_table_data(vc_table, vc_data)
+  format_table(
+      vc_table,
+      [
+          Inches(1.5),
+          Inches(1.2),
+          Inches(1.0),
+          Inches(1.0),
+          Inches(1.2),
+          Inches(1.0),
+      ],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '2.3 Market Share & Competitive Matrix')
+  add_p(
+      doc,
+      'China Tower holds an absolute market share exceeding 90% in domestic'
+      ' passive tower infrastructure:',
+  )
+
+  ms_table = doc.add_table(rows=4, cols=5)
+  ms_data = [
+      [
+          'Industry Participant',
+          'Market Share (Mainland)',
+          'Primary Operating Focus',
+          'Strategic Competitive Strength',
+          'Core Structural Vulnerability',
+      ],
+      [
+          'China Tower Corporation Ltd.',
+          '>90.0%',
+          'Macro Towers, DAS, Smart Tower, Energy',
+          'State-mandated co-location, site density',
+          '5-year regulatory pricing resets',
+      ],
+      [
+          'Independent / Regional Providers',
+          '<5.0%',
+          'Niche commercial DAS, private networks',
+          'Local property access agility',
+          'Lack of national carrier integration',
+      ],
+      [
+          'Carrier-Retained Infrastructure',
+          '<5.0%',
+          'Specialized military / proprietary lines',
+          'Direct carrier operational control',
+          'Inefficient co-location economics',
+      ],
+  ]
+  populate_table_data(ms_table, ms_data)
+  format_table(
+      ms_table,
+      [Inches(1.5), Inches(1.0), Inches(1.5), Inches(1.5), Inches(1.4)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE')
+
+  add_h2(doc, '3.1 Chronological Narrative Biography')
+  add_p(doc, 'Chapter 1: Founding DNA & Asset Consolidation (2014-2017)')
+  add_p(
+      doc,
+      'China Tower Corporation Limited was established in July 2014 under the'
+      ' direct leadership of the Ministry of Industry and Information'
+      ' Technology (MIIT) and the State-owned Assets Supervision and'
+      ' Administration Commission (SASAC). In October 2015, the enterprise'
+      ' executed a landmark asset transaction, acquiring existing tower and'
+      ' power assets from China Mobile, China Unicom, and China Telecom valued'
+      ' at over RMB 230 billion in exchange for equity shares and cash'
+      ' considerations.',
+  )
+
+  add_p(
+      doc, 'Chapter 2: HKEX Public Listing & Two Wings Expansion (2018-2024)'
+  )
+  add_p(
+      doc,
+      'On August 8, 2018, China Tower listed on the Main Board of the Hong Kong'
+      ' Stock Exchange (Stock Code: 0788.HK), raising approximately US$ 6.9'
+      ' billion in one of the world\'s largest telecommunications IPOs.'
+      ' Following the listing, management initiated its "One Core and Two'
+      ' Wings" corporate strategy, transforming passive towers into digital'
+      ' intelligence nodes (Smart Tower) and building a nationwide'
+      ' battery-swapping network for two-wheelers (Energy Business).',
+  )
+
+  add_p(
+      doc,
+      'Chapter 3: Capital Consolidation & Financial Maturation (2025-2026)',
+  )
+  add_p(
+      doc,
+      'In February 2025, China Tower completed a 10-to-1 share consolidation'
+      ' and capital reduction, reducing total issued share capital from'
+      ' 176,008,471,024 shares to 17,600,847,102 shares. This corporate action'
+      ' improved the nominal share trading structure and reduced market'
+      ' transaction friction. By year-end FY2025, cash balances surpassed'
+      ' total financial debt, positioning the firm in a Net Cash stance.',
+  )
+
+  add_h2(doc, '3.2 Governance Structure & Stakeholder Alignment')
+  add_p(
+      doc,
+      'Institutional shareholding is highly concentrated among state entities'
+      ' and major telecom clients:',
+  )
+
+  gov_table = doc.add_table(rows=6, cols=5)
+  gov_data = [
+      [
+          'Shareholder / Stakeholder',
+          'Equity Stake (%)',
+          'Voting Power',
+          'Board Representation',
+          'Alignment Evaluation & LTI Linkage',
+      ],
+      [
+          'China Mobile Company Limited',
+          '27.93%',
+          '27.93%',
+          'Executive & Non-Exec Seats',
+          'Parent & primary client; aligned on coverage & cost',
+      ],
+      [
+          'China Telecom Corporation Ltd.',
+          '20.65%',
+          '20.65%',
+          'Non-Executive Seats',
+          'Major client; co-location savings alignment',
+      ],
+      [
+          'China Unicom Corporation Ltd.',
+          '20.50%',
+          '20.50%',
+          'Non-Executive Seats',
+          'Major client; shared infrastructure savings',
+      ],
+      [
+          'China Reform Holdings Corp. Ltd.',
+          '4.41%',
+          '4.41%',
+          'State Supervisory Role',
+          'State governance & strategic asset oversight',
+      ],
+      [
+          'Public H Shareholders',
+          '26.51%',
+          '26.51%',
+          'Independent Directors',
+          'High dividend payout ratio alignment (77% in FY2025)',
+      ],
+  ]
+  populate_table_data(gov_table, gov_data)
+  format_table(
+      gov_table,
+      [Inches(1.6), Inches(0.9), Inches(0.9), Inches(1.5), Inches(2.0)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE')
+
+  add_h2(doc, '4.1 Comprehensive Financial Debt Ledger')
+  add_p(
+      doc,
+      'Applying the Comprehensive Financial Debt Rule (incorporating IFRS 16 /'
+      ' ASC 842 capitalized right-of-use lease liabilities):',
+  )
+  add_p(
+      doc,
+      'Total Financial Debt = Short-Term Debt + Long-Term Debt + Capitalized'
+      ' Right-of-Use Lease Liabilities',
+  )
+
+  solv_table = doc.add_table(rows=8, cols=5)
+  solv_data = [
+      [
+          'Core Solvency Metric (RMB Million)',
+          'FY2023',
+          'FY2024',
+          'FY2025',
+          'Multi-Year Trend & Credit Health',
+      ],
+      [
+          'Short-Term Debt & Current Borrowings',
+          '37,570',
+          '28,525',
+          '31,409',
+          'Active liquidity management',
+      ],
+      [
+          'Long-Term Debt (Bonds/Notes/Loans)',
+          '41,501',
+          '41,084',
+          '36,025',
+          'Consistent debt paydown',
+      ],
+      [
+          'Capitalized Right-of-Use Lease Liabilities',
+          '15,555',
+          '22,933',
+          '23,026',
+          'Land & property lease commitments',
+      ],
+      [
+          'Total Comprehensive Financial Debt',
+          '94,626',
+          '92,542',
+          '90,460',
+          'Deleveraging trend (-4.4% over 2 years)',
+      ],
+      [
+          '(-) Cash & Cash Equivalents',
+          '6,842',
+          '91,360',
+          '104,069',
+          'Substantial cash build from operations',
+      ],
+      [
+          'Net Financial Debt / (Net Cash)',
+          '87,784',
+          '1,182',
+          '(13,609)',
+          'Shifted into Net Cash stance',
+      ],
+      [
+          'Total Shareholder Equity',
+          '195,769',
+          '199,979',
+          '203,908',
+          'Solid equity base',
+      ],
+  ]
+  populate_table_data(solv_table, solv_data)
+  format_table(
+      solv_table,
+      [Inches(2.2), Inches(0.9), Inches(0.9), Inches(0.9), Inches(2.0)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '4.2 Solvency Targets & Credit Horizons')
+  add_p(
+      doc,
+      'Credit risk is evaluated using the Debt Clearance Horizon (Total Debt /'
+      ' Operating Cash Flow):',
+  )
+
+  cred_table = doc.add_table(rows=4, cols=5)
+  cred_data = [
+      ["Solvency Metric", "FY2023", "FY2024", "FY2025", "Risk Threshold Audit"],
+      [
+          "Total Debt / Shareholder Equity (D/E)",
+          "0.48x",
+          "0.46x",
+          "0.44x",
+          "PASSED (Well below 1.0x ceiling)",
+      ],
+      [
+          "Operating Cash Flow (OCF) Baseline",
+          "RMB 32,840M",
+          "RMB 49,468M",
+          "RMB 51,200M",
+          "High cash generation",
+      ],
+      [
+          "Debt Clearance Horizon (Total Debt / OCF)",
+          "2.88 yrs",
+          "1.87 yrs",
+          "1.77 yrs",
+          "PASSED (Well below 4.0x Warning Flag)",
+      ],
+  ]
+  populate_table_data(cred_table, cred_data)
+  format_table(
+      cred_table,
+      [Inches(2.2), Inches(1.0), Inches(1.0), Inches(1.0), Inches(1.7)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '4.3 3-Step DuPont Decomposition Vector')
+  add_p(
+      doc,
+      'Deconstructing Return on Equity (ROE = Net Profit Margin x Asset Turnover'
+      ' x Equity Multiplier):',
+  )
+
+  dup_table = doc.add_table(rows=5, cols=5)
+  dup_data = [
+      [
+          'DuPont Return Layer',
+          'FY2023',
+          'FY2024',
+          'FY2025',
+          'Vector Structural Analysis',
+      ],
+      [
+          '(1) Net Profit Margin (%)',
+          '10.37%',
+          '10.97%',
+          '11.58%',
+          'Operating efficiency expansion',
+      ],
+      [
+          '(2) Asset Turnover Ratio (x)',
+          '0.288x',
+          '0.294x',
+          '0.298x',
+          'Utility-like steady asset turnover',
+      ],
+      [
+          '(3) Equity Multiplier (x)',
+          '1.67x',
+          '1.66x',
+          '1.65x',
+          'Deleveraging financial leverage layer',
+      ],
+      [
+          '(=) Return on Equity (ROE %)',
+          '4.98%',
+          '5.36%',
+          '5.70%',
+          'Steady upward return vector',
+      ],
+  ]
+  populate_table_data(dup_table, dup_data)
+  format_table(
+      dup_table,
+      [Inches(2.0), Inches(1.0), Inches(1.0), Inches(1.0), Inches(1.9)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '4.4 Asset Substance & Impairment Risks')
+  add_p(
+      doc,
+      'Goodwill and Net Intangible Assets represent less than 1.5% of total'
+      ' assets (RMB 336,579 million in FY2025). Tangible Book Value Equity Core'
+      ' stands at RMB 201,500 million (~98.8% of total equity). Balance sheet'
+      ' fortitude is exceptionally high, backed by physical infrastructure and'
+      ' net cash reserves.',
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 5: EARNINGS QUALITY & CASH FLOW
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 5: EARNINGS QUALITY & CASH FLOW')
+
+  add_h2(doc, '5.1 Revenue-to-Cash Conversion Ledger')
+  add_p(
+      doc,
+      "Calculating Owner's Earnings (OE = Net Income + D&A - Estimated"
+      ' Maintenance CapEx):',
+  )
+
+  oe_table = doc.add_table(rows=6, cols=5)
+  oe_data = [
+      [
+          'Cash Generation Metric (RMB Million)',
+          'FY2023',
+          'FY2024',
+          'FY2025',
+          'Multi-Year Average / Trend',
+      ],
+      [
+          'Net Income Attributable to Owners',
+          '9,750',
+          '10,729',
+          '11,630',
+          'RMB 10,703M (+9.2% CAGR)',
+      ],
+      [
+          '(+) Depreciation & Amortization (D&A)',
+          '49,049',
+          '50,229',
+          '48,530',
+          'RMB 49,269M',
+      ],
+      [
+          '(-) Estimated Maintenance CapEx (75% D&A)',
+          '(36,787)',
+          '(37,672)',
+          '(36,398)',
+          'RMB (36,952M)',
+      ],
+      [
+          "(=) Owner's Earnings (OE)",
+          '22,012',
+          '23,286',
+          '23,762',
+          'RMB 23,020M',
+      ],
+      [
+          "Owner's Earnings Conversion Ratio (OE / Net Income)",
+          '225.8%',
+          '217.0%',
+          '204.3%',
+          '215.7% (Extremely high cash quality)',
+      ],
+  ]
+  populate_table_data(oe_table, oe_data)
+  format_table(
+      oe_table,
+      [Inches(2.5), Inches(0.9), Inches(0.9), Inches(0.9), Inches(1.7)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '5.2 Capital Intensity & Operational Velocity')
+  add_p(
+      doc,
+      'Tracking Gross Margin stability, CapEx intensity, and Working Capital'
+      ' efficiency:',
+  )
+
+  ci_table = doc.add_table(rows=4, cols=5)
+  ci_data = [
+      [
+          'Efficiency Metric',
+          'FY2023',
+          'FY2024',
+          'FY2025',
+          'Core Diagnostic Analysis',
+      ],
+      [
+          'Gross Profit Margin (%)',
+          '32.4%',
+          '33.1%',
+          '33.8%',
+          '5Y GPM Standard Deviation (σ): 0.65% (Ultra-stable)',
+      ],
+      [
+          'Capital Intensity Ratio (CapEx / OCF)',
+          '96.6%',
+          '64.6%',
+          '63.5%',
+          'Moderating capital intensity as 5G matures',
+      ],
+      [
+          'Cash Conversion Cycle (CCC Days)',
+          '-12.4 days',
+          '-18.2 days',
+          '-21.0 days',
+          'Negative CCC due to carrier billing advances',
+      ],
+  ]
+  populate_table_data(ci_table, ci_data)
+  format_table(
+      ci_table,
+      [Inches(2.2), Inches(1.0), Inches(1.0), Inches(1.0), Inches(1.7)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '5.3 Cash Efficiency Analysis')
+  add_p(
+      doc,
+      "As major 5G macro construction moderates, China Tower's capital"
+      ' allocation engine has transitioned into a cash-harvesting phase. Free'
+      ' cash flow reached RMB 17,527 million in FY2024 and expanded further in'
+      ' FY2025. Moderating capital intensity enables steady debt reduction and'
+      ' elevated dividend distributions (77% payout ratio).',
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY')
+
+  add_h2(doc, '6.1 Structural Defense Matrix')
+  add_p(
+      doc,
+      'Evaluating China Tower across 4 core competitive defense pillars:',
+  )
+
+  moat_table = doc.add_table(rows=5, cols=3)
+  moat_data = [
+      [
+          'Defense Pillar',
+          'Score (1-5)',
+          'Strategic Evidence & Qualitative Evaluation',
+      ],
+      [
+          'Customer Lock-In & Switching Cost Friction',
+          '5 / 5',
+          (
+              'Active carrier antennas cannot be moved without severe network'
+              ' outage; 5-year fixed terms.'
+          ),
+      ],
+      [
+          'Unit Economic Positioning & Scale Protections',
+          '5 / 5',
+          (
+              'Monopolistic scale (>90% market share in China);'
+              ' government-backed site access rights.'
+          ),
+      ],
+      [
+          'Competitive Advantage Period (CAP) Longevity',
+          '4 / 5',
+          (
+              'Decades-long CAP supported by 5G densification, 6G development'
+              ' roadmap, and spatial AI.'
+          ),
+      ],
+      [
+          'Antifragile Structural Resilience',
+          '3.5 / 5',
+          (
+              'Highly resilient to macro shocks; primary vulnerability stems'
+              ' from 5-year carrier pricing resets.'
+          ),
+      ],
+  ]
+  populate_table_data(moat_table, moat_data)
+  format_table(
+      moat_table,
+      [Inches(2.2), Inches(0.9), Inches(3.8)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.CENTER,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '6.2 Quality Score Calculation & Asset Categorization')
+  add_p(doc, '• Total Pillar Score: 17.5 / 20.0', bold=True)
+  add_p(
+      doc,
+      '• Quality Score Formula: (17.5 / 20.0) * 100% = 87.5%',
+      bold=True,
+  )
+  add_p(
+      doc,
+      '• Asset Categorization: GREAT (Quality Score >= 80.0%)',
+      bold=True,
+  )
+
+  add_h2(doc, "6.3 The 10-Year Terminal Failure Vector ('The Kill Shot')")
+  add_p(
+      doc,
+      'The single most probable structural catalyst that could impair China'
+      " Tower's business model is a mandatory state-directed price reduction"
+      ' during 5-year Commercial Pricing Agreement renewals (e.g., post-2027'
+      ' renewal). Structural Vulnerability Score: 2.5 / 5 (Moderate).',
+  )
+
+  add_h2(doc, '6.4 Investment Business Quality Verdict')
+  add_p(
+      doc,
+      'China Tower Corporation Limited is a premier infrastructure monopoly'
+      ' converting passive site rentals into robust free cash flows. Capital'
+      ' intensity is easing as 5G matures, driving net debt paydown and'
+      ' dividend expansion. Operational Quality Synthesis: Ultra-defensive'
+      ' utility franchise with unmatched scale, high cash conversion, and'
+      ' state-backed site protection.',
+  )
+
+  # ---------------------------------------------------------
+  # MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX
+  # ---------------------------------------------------------
+  add_h1(doc, 'MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX')
+
+  add_h2(doc, '7.1 Quality-to-Penalty Translation Audit')
+  add_p(doc, '• Max Margin of Safety (MoS) Penalty Cap = 20.0%')
+  add_p(doc, '• Quality Score = 87.5% (0.8750)')
+  add_p(
+      doc,
+      '• Calculated MoS Penalty Premium Formula: (1 - 0.8750) * 20.0% = 2.50%',
+  )
+  add_p(
+      doc,
+      'An 87.5% Quality Score yields a low 2.50% Margin of Safety Penalty'
+      " Premium, reflecting the franchise's low risk profile.",
+  )
+
+  add_h2(doc, '7.2 First-Principles Valuation Inputs')
+  add_p(
+      doc,
+      'Standardized valuation parameters for China Tower Corporation Limited'
+      ' (`0788.HK`):',
+  )
+
+  val_table = doc.add_table(rows=11, cols=4)
+  val_data = [
+      [
+          'Parameter Name',
+          'Metric Value',
+          'Currency / Unit',
+          'Strategic Valuation Rationale',
+      ],
+      [
+          "Baseline Owner's Earnings (OE_0)",
+          '23,762.00',
+          'RMB Million',
+          'FY2025 Attributable Net Income + D&A - Maint CapEx',
+      ],
+      [
+          'Total Diluted Shares Outstanding',
+          '17,600.85',
+          'Million Shares',
+          'Post 10-to-1 share consolidation (17.601B shares)',
+      ],
+      [
+          'Baseline OE Per Share (Reporting)',
+          '1.350',
+          'RMB / Share',
+          'OE_0 divided by Shares Outstanding',
+      ],
+      [
+          'FX Rate (RMB to HKD)',
+          '1.0850',
+          'Conversion Factor',
+          '1 RMB = 1.085 HKD',
+      ],
+      [
+          'Baseline OE Per Share (Market)',
+          '1.465',
+          'HKD / Share',
+          'Converted to Market Currency (HKD)',
+      ],
+      [
+          'Net Cash Per Share Floor',
+          '0.839',
+          'HKD / Share',
+          'Net Cash (RMB 13,607M * 1.085 / 17,600.85M)',
+      ],
+      [
+          'Sustainable OE Growth Rate (g)',
+          '3.50%',
+          'Annual Compound',
+          'Conservative baseline reflecting 5G densification & Two Wings',
+      ],
+      [
+          'Investment Horizon (n)',
+          '3.0',
+          'Years',
+          'Standard buy-side valuation horizon',
+      ],
+      [
+          'Terminal Yield Hurdle (Y_target)',
+          '10.0%',
+          'Exit Yield',
+          'Equivalent to 10.0x EV/OE exit multiple',
+      ],
+      [
+          'MoS Penalty Premium',
+          '2.50%',
+          'Penalty Rate',
+          'Derived from Quality Score (87.5%)',
+      ],
+  ]
+  populate_table_data(val_table, val_data)
+  format_table(
+      val_table,
+      [Inches(2.2), Inches(1.0), Inches(1.2), Inches(2.5)],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2(doc, '7.3 First-Principles Value Bridge Narrative')
+  add_p(
+      doc,
+      '• Projected Year 3 OE Per Share (Market) = HK$ 1.465 * (1 + 0.035)^3 ='
+      ' HK$ 1.624',
+  )
+  add_p(
+      doc,
+      '• Year 3 Expected Enterprise Value (EV_3) = HK$ 1.624 / 0.10 = HK$'
+      ' 16.24',
+  )
+  add_p(
+      doc,
+      '• Year 3 Expected Intrinsic Equity Value = EV_3 (HK$ 16.24) + Net Cash'
+      ' Per Share (HK$ 0.839) = HK$ 17.08',
+  )
+
+  add_h2(doc, '7.4 Intrinsic Action Price Matrix')
+  add_p(
+      doc,
+      'Discounted Intrinsic Entry Price Targets calculated via present value'
+      ' formulas:',
+  )
+  add_p(doc, 'Formula: Adjusted Hurdle = Base Hurdle + MoS_Penalty_Premium')
+  add_p(
+      doc,
+      'Formula: Action Target Price = Year 3 Expected Equity Value / ((1 +'
+      ' Adjusted Hurdle)^3)',
+  )
+
+  act_table = doc.add_table(rows=6, cols=6)
+  act_data = [
+      [
+          'Target Tier / Tier Name',
+          'Base Hurdle Rate',
+          'MoS Penalty',
+          'Adjusted Required Hurdle',
+          'Maximum Intrinsic Entry Price (HKD)',
+          'Valuation Description / Rationale',
+      ],
+      [
+          'Strong MoS Entry',
+          '30.0%',
+          '+2.50%',
+          '32.50%',
+          'HK$ 7.34',
+          'High margin of safety target for defensive value accumulation',
+      ],
+      [
+          'Standard Value Entry',
+          '20.0%',
+          '+2.50%',
+          '22.50%',
+          'HK$ 9.29',
+          'Standard entry hurdle for high-quality utility franchise',
+      ],
+      [
+          'Fair Value Threshold',
+          '10.0%',
+          '+2.50%',
+          '12.50%',
+          'HK$ 12.01',
+          'Fair value baseline reflecting cost of equity and quality premium',
+      ],
+      [
+          'Full Valuation / Exit Boundary',
+          '4.0%',
+          '+2.50%',
+          '6.50%',
+          'HK$ 14.14',
+          'Upper boundary for holding; consider trimming above this price',
+      ],
+      [
+          'Overvalued Boundary',
+          '0.0%',
+          '+2.50%',
+          '2.50%',
+          'HK$ 15.86',
+          'Maximum intrinsic cap; capital liquidation threshold',
+      ],
+  ]
+  populate_table_data(act_table, act_data)
+  format_table(
+      act_table,
+      [
+          Inches(1.5),
+          Inches(0.8),
+          Inches(0.8),
+          Inches(1.0),
+          Inches(1.1),
+          Inches(1.7),
+      ],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  doc.save(output_filename)
+  print(f"Report successfully built and saved as '{output_filename}'!")
+
+
+if __name__ == '__main__':
+  build_report()
