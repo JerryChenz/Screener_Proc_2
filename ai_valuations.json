@@ -498,15 +498,15 @@
   "ticker": "1698.HK",
   "company_name": "TME",
   "valuation_date": "2026-08-07",
-  "quality_score": 0.825,
+  "quality_score": 0.85,
   "asset_categorization": "Great",
   "currency": "HKD",
-  "current_market_price": 34.2,
+  "current_market_price": 37.38,
   "price_targets": {
-    "strong_buy": 19.22,
-    "standard_entry": 24.27,
-    "standard_exit": 36.8,
-    "strong_sell": 41.24
+    "strong_buy": 31.30,
+    "standard_entry": 39.58,
+    "standard_exit": 60.12,
+    "strong_sell": 67.40
     }
   },
   {
@@ -807,6 +807,36 @@
     "standard_entry": 16.9,
     "standard_exit": 25.4,
     "strong_sell": 28.38
+    }
+  },
+  {
+  "ticker": "1044.hk",
+  "company_name": "恒安國際",
+  "valuation_date": "2026-08-10",
+  "quality_score": 0.7,
+  "asset_categorization": "Good",
+  "currency": "HKD",
+  "current_market_price": 24.2,
+  "price_targets": {
+    "strong_buy": 13.44,
+    "standard_entry": 16.9,
+    "standard_exit": 25.4,
+    "strong_sell": 28.38
+    }
+  },
+  {
+  "ticker": "1880.HK",
+  "company_name": "CTG DUTY-FREE",
+  "valuation_date": "2026-08-10",
+  "quality_score": 0.8500,
+  "asset_categorization": "Great",
+  "currency": "HKD",
+  "current_market_price": 51.45,
+  "price_targets": {
+    "strong_buy": 18.81,
+    "standard_entry": 23.77,
+    "standard_exit": 36.11,
+    "strong_sell": 40.49
     }
   }
 ]

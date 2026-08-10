@@ -1,759 +1,1164 @@
-import os
+import datetime
 import docx
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.oxml import parse_xml, OxmlElement
-from docx.oxml.ns import nsdecls, qn
-from datetime import datetime, timezone
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
+from docx.shared import Inches, Pt, RGBColor
 
 
-def set_cell_background(cell, hex_color):
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>'))
+def build_report(output_filename="1880.HK_权益研究报告_中国中免.docx"):
+  doc = Document()
 
+  # 页边距设置：四周精确为 0.8 英寸
+  for section in doc.sections:
+    section.top_margin = Inches(0.8)
+    section.bottom_margin = Inches(0.8)
+    section.left_margin = Inches(0.8)
+    section.right_margin = Inches(0.8)
 
-def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
+  # --- XML 样式辅助函数 ---
+  def set_cell_background(cell, hex_color):
+    shading_xml = f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>'
+    cell._tc.get_or_add_tcPr().append(parse_xml(shading_xml))
+
+  def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = parse_xml(
-        f'<w:tcMar {nsdecls("w")}><w:top w:w="{top}" w:type="dxa"/><w:bottom w:w="{bottom}" w:type="dxa"/><w:left w:w="{left}" w:type="dxa"/><w:right w:w="{right}" w:type="dxa"/></w:tcMar>')
+        f'<w:tcMar {nsdecls("w")}><w:top w:w="{top}" w:type="dxa"/><w:bottom'
+        f' w:w="{bottom}" w:type="dxa"/><w:left w:w="{left}"'
+        f' w:type="dxa"/><w:right w:w="{right}" w:type="dxa"/></w:tcMar>'
+    )
     tcPr.append(tcMar)
 
-
-def set_table_borders(table, color="D1D5DB"):
+  def set_table_borders(table, hex_color="D1D5DB"):
     tblPr = table._tbl.tblPr
-    borders = parse_xml(
-        f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{color}"/>'
-        f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{color}"/>'
-        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{color}"/>'
-        f'<w:insideV w:val="none"/>'
-        f'<w:left w:val="none"/>'
-        f'<w:right w:val="none"/>'
-        f'</w:tblBorders>'
+    borders_xml = (
+        f'<w:tblBorders {nsdecls("w")}><w:top w:val="single" w:sz="4"'
+        f' w:space="0" w:color="{hex_color}"/><w:bottom w:val="single"'
+        f' w:sz="4" w:space="0" w:color="{hex_color}"/><w:left w:val="none"/><w:right'
+        ' w:val="none"/><w:insideH w:val="single" w:sz="4" w:space="0"'
+        f' w:color="{hex_color}"/><w:insideV w:val="none"/></w:tblBorders>'
     )
-    tblPr.append(borders)
+    tblPr.append(parse_xml(borders_xml))
 
+  def set_callout_borders(cell, hex_color="102C57"):
+    tcPr = cell._tc.get_or_add_tcPr()
+    borders_xml = (
+        f'<w:tcBorders {nsdecls("w")}><w:left w:val="single" w:sz="24"'
+        f' w:space="0" w:color="{hex_color}"/><w:top w:val="none"/><w:right'
+        ' w:val="none"/><w:bottom w:val="none"/></w:tcBorders>'
+    )
+    tcPr.append(parse_xml(borders_xml))
 
-def format_table(table, col_widths=None, col_alignments=None):
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(table)
+  def make_table_robust(table):
+    for i, row in enumerate(table.rows):
+      trPr = row._tr.get_or_add_trPr()
+      trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+      if i == 0:
+        trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
 
-    # Header row
-    hdr_cells = table.rows[0].cells
-    for i, cell in enumerate(hdr_cells):
-        set_cell_background(cell, "102C57")
-        set_cell_margins(cell, top=120, bottom=120, left=120, right=120)
-        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        for p in cell.paragraphs:
-            p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(0)
-            if col_alignments and i < len(col_alignments):
-                p.alignment = col_alignments[i]
-            for run in p.runs:
-                run.font.name = 'Arial'
-                run.font.size = Pt(9)
-                run.font.bold = True
-                run.font.color.rgb = RGBColor(255, 255, 255)
-
-    # Header row repeat and cantSplit
-    trPr = table.rows[0]._tr.get_or_add_trPr()
-    trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
-    trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-
-    # Body rows
-    for r_idx, row in enumerate(table.rows[1:], start=1):
-        trPr = row._tr.get_or_add_trPr()
-        trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-        bg_color = "F9FAFB" if r_idx % 2 == 1 else "FFFFFF"
-        for c_idx, cell in enumerate(row.cells):
-            set_cell_background(cell, bg_color)
-            set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
-            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            for p in cell.paragraphs:
-                p.paragraph_format.space_before = Pt(0)
-                p.paragraph_format.space_after = Pt(0)
-                if col_alignments and c_idx < len(col_alignments):
-                    p.alignment = col_alignments[c_idx]
-                for run in p.runs:
-                    run.font.name = 'Arial'
-                    run.font.size = Pt(9)
-                    run.font.color.rgb = RGBColor(40, 40, 40)
-
-    # Set widths if provided
-    if col_widths:
-        for row in table.rows:
-            for c_idx, width in enumerate(col_widths):
-                if c_idx < len(row.cells):
-                    row.cells[c_idx].width = Inches(width)
-
-
-def add_p(doc, text="", style='Normal', space_after=4, line_spacing=1.15, bold=False, italic=False,
-          color=RGBColor(40, 40, 40), align=WD_ALIGN_PARAGRAPH.LEFT):
+  def add_p(
+      text="",
+      space_before=0,
+      space_after=4,
+      bold=False,
+      italic=False,
+      color_rgb=(40, 40, 40),
+      font_size=10,
+      align=WD_ALIGN_PARAGRAPH.LEFT,
+  ):
     p = doc.add_paragraph()
     p.alignment = align
-    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = line_spacing
+    p.paragraph_format.line_spacing = 1.15
     if text:
-        run = p.add_run(text)
-        run.font.name = 'Arial'
-        run.font.size = Pt(10)
-        run.font.bold = bold
-        run.font.italic = italic
-        run.font.color.rgb = color
+      run = p.add_run(text)
+      run.font.name = "Microsoft YaHei"
+      run.font.size = Pt(font_size)
+      run.font.bold = bold
+      run.font.italic = italic
+      run.font.color.rgb = RGBColor(*color_rgb)
     return p
 
-
-def add_h1(doc, text):
+  def add_h1(text):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(14)
+    p.paragraph_format.space_before = Pt(16)
     p.paragraph_format.space_after = Pt(6)
     p.paragraph_format.keep_with_next = True
     run = p.add_run(text)
-    run.font.name = 'Arial'
+    run.font.name = "Microsoft YaHei"
     run.font.size = Pt(15)
     run.font.bold = True
     run.font.color.rgb = RGBColor(16, 44, 87)
 
-    # Add bottom border XML
-    pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="102C57"/></w:pBdr>')
-    p._p.get_or_add_pPr().append(pBdr)
+    pPr = p._p.get_or_add_pPr()
+    pbdr_xml = (
+        f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12"'
+        ' w:space="4" w:color="102C57"/></w:pBdr>'
+    )
+    pPr.append(parse_xml(pbdr_xml))
     return p
 
-
-def add_h2(doc, text):
+  def add_h2(text):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_before = Pt(12)
     p.paragraph_format.space_after = Pt(4)
     p.paragraph_format.keep_with_next = True
     run = p.add_run(text)
-    run.font.name = 'Arial'
+    run.font.name = "Microsoft YaHei"
     run.font.size = Pt(12.5)
     run.font.bold = True
     run.font.color.rgb = RGBColor(53, 89, 142)
     return p
 
-
-def add_h3(doc, text):
+  def add_h3(text):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_before = Pt(10)
     p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.keep_with_next = True
     run = p.add_run(text)
-    run.font.name = 'Arial'
+    run.font.name = "Microsoft YaHei"
     run.font.size = Pt(10.5)
     run.font.bold = True
     run.font.color.rgb = RGBColor(16, 44, 87)
     return p
 
+  def format_table(table, col_widths, alignments):
+    set_table_borders(table, "D1D5DB")
+    make_table_robust(table)
+    for row_idx, row in enumerate(table.rows):
+      is_header = row_idx == 0
+      bg_color = (
+          "102C57"
+          if is_header
+          else ("F9FAFB" if row_idx % 2 == 1 else "FFFFFF")
+      )
+      for col_idx, cell in enumerate(row.cells):
+        set_cell_background(cell, bg_color)
+        set_cell_margins(cell, top=100, bottom=100, left=120, right=120)
+        if col_idx < len(col_widths):
+          cell.width = Inches(col_widths[col_idx])
+        align = (
+            alignments[col_idx]
+            if col_idx < len(alignments)
+            else WD_ALIGN_PARAGRAPH.LEFT
+        )
+        for p in cell.paragraphs:
+          p.alignment = align
+          p.paragraph_format.space_before = Pt(2)
+          p.paragraph_format.space_after = Pt(2)
+          for run in p.runs:
+            run.font.name = "Microsoft YaHei"
+            if is_header:
+              run.font.size = Pt(9)
+              run.font.bold = True
+              run.font.color.rgb = RGBColor(255, 255, 255)
+            else:
+              run.font.size = Pt(9)
+              run.font.color.rgb = RGBColor(40, 40, 40)
 
-def add_bullet(doc, bold_prefix, text):
-    p = doc.add_paragraph(style='List Bullet')
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.space_after = Pt(3)
-    p.paragraph_format.line_spacing = 1.15
-
-    r1 = p.add_run(bold_prefix)
-    r1.font.name = 'Arial'
-    r1.font.size = Pt(10)
-    r1.font.bold = True
-    r1.font.color.rgb = RGBColor(40, 40, 40)
-
-    r2 = p.add_run(text)
-    r2.font.name = 'Arial'
-    r2.font.size = Pt(10)
-    r2.font.color.rgb = RGBColor(40, 40, 40)
-    return p
-
-
-def add_callout_box(doc, text_p_list):
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = tbl.cell(0, 0)
+  def add_callout_box(text_tuples):
+    table = doc.add_table(rows=1, cols=1)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cell = table.cell(0, 0)
     cell.width = Inches(6.9)
-
     set_cell_background(cell, "F0F4F8")
-    set_cell_margins(cell, top=140, bottom=140, left=160, right=160)
-
-    # Left border only (3pt = sz 24)
-    tcBorders = parse_xml(
-        f'<w:tcBorders {nsdecls("w")}>'
-        f'<w:left w:val="single" w:sz="24" w:space="0" w:color="102C57"/>'
-        f'<w:top w:val="none"/>'
-        f'<w:right w:val="none"/>'
-        f'<w:bottom w:val="none"/>'
-        f'</w:tcBorders>'
-    )
-    cell._tc.get_or_add_tcPr().append(tcBorders)
-
-    # Populate cell
-    p_first = cell.paragraphs[0]
-    p_first.paragraph_format.space_before = Pt(0)
-    p_first.paragraph_format.space_after = Pt(4)
-    p_first.paragraph_format.line_spacing = 1.15
-
-    for idx, (bold_pre, body_t) in enumerate(text_p_list):
-        if idx == 0:
-            p = p_first
-        else:
-            p = cell.add_paragraph()
-            p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(4)
-            p.paragraph_format.line_spacing = 1.15
-
-        if bold_pre:
-            r1 = p.add_run(bold_pre)
-            r1.font.name = 'Arial'
-            r1.font.size = Pt(9.5)
-            r1.font.bold = True
-            r1.font.color.rgb = RGBColor(16, 44, 87)
-
-        r2 = p.add_run(body_t)
-        r2.font.name = 'Arial'
-        r2.font.size = Pt(9.5)
-        r2.font.color.rgb = RGBColor(40, 40, 40)
-
-
-def build_report(output_filename="1888.HK_Equity_Research_Report.docx"):
-    doc = Document()
-
-    # Page setup
-    for section in doc.sections:
-        section.top_margin = Inches(0.8)
-        section.bottom_margin = Inches(0.8)
-        section.left_margin = Inches(0.8)
-        section.right_margin = Inches(0.8)
-
-    # Title & Subtitle
-    p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_before = Pt(0)
-    p_title.paragraph_format.space_after = Pt(2)
-    r_title = p_title.add_run("EQUITY RESEARCH REPORT & OPERATIONAL AUDIT")
-    r_title.font.name = 'Arial'
-    r_title.font.size = Pt(22)
-    r_title.font.bold = True
-    r_title.font.color.rgb = RGBColor(16, 44, 87)
-
-    p_sub = doc.add_paragraph()
-    p_sub.paragraph_format.space_before = Pt(0)
-    p_sub.paragraph_format.space_after = Pt(10)
-    r_sub = p_sub.add_run("建滔積層板 (Kingboard Laminates Holdings Limited) | HKEX: 1888.HK")
-    r_sub.font.name = 'Arial'
-    r_sub.font.size = Pt(11)
-    r_sub.font.bold = True
-    r_sub.font.color.rgb = RGBColor(53, 89, 142)
-
-    # Header Meta Box
-    meta_table = doc.add_table(rows=2, cols=2)
-    meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(meta_table, "D1D5DB")
-
-    col_widths = [3.45, 3.45]
-    for row in meta_table.rows:
-        for c_idx, width in enumerate(col_widths):
-            row.cells[c_idx].width = Inches(width)
-
-    timestamp_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-
-    meta_data = [
-        [("Target Entity: ", "建滔積層板 (1888.HK)"), ("Sector: ", "Electronic Materials (Copper Clad Laminates)")],
-        [("Report Timestamp: ", timestamp_str),
-         ("Quality Score / Moat: ", "80.0% (GREAT) | Low-Cost Vertical Integrator")]
-    ]
-
-    for r_idx in range(2):
-        for c_idx in range(2):
-            cell = meta_table.cell(r_idx, c_idx)
-            set_cell_background(cell, "F4F6F9")
-            set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            p = cell.paragraphs[0]
-            p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(0)
-
-            lbl, val = meta_data[r_idx][c_idx]
-            r1 = p.add_run(lbl)
-            r1.font.name = 'Arial'
-            r1.font.size = Pt(9)
-            r1.font.bold = True
-            r1.font.color.rgb = RGBColor(16, 44, 87)
-
-            r2 = p.add_run(val)
-            r2.font.name = 'Arial'
-            r2.font.size = Pt(9)
-            r2.font.color.rgb = RGBColor(40, 40, 40)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    # Executive Callout Box
-    add_callout_box(doc, [
-        ("EXECUTIVE AUDIT SUMMARY & OPERATIONAL VERDICT: ",
-         "Kingboard Laminates Holdings Limited (1888.HK) represents a premier global industrial asset operating as the world's #1 rigid copper clad laminate (CCL) manufacturer by volume (~14.8% global revenue share). The firm possesses an unmatched cost moat rooted in comprehensive backward vertical integration, self-supplying 70% to 80% of its critical electrodeposited copper foil, glass fiber fabric, and epoxy resin inputs."),
-        ("Balance Sheet Fortitude & Cash Generation: ",
-         "The balance sheet demonstrates exceptional credit stability with financial leverage at D/E = 25.6%, Net Financial Debt of HK$ 0.70B, and a Debt Clearance Horizon of just 1.35 years. The operational machine generates high-velocity Owner's Earnings (3Y average of HK$ 1.75B, converting at 1.14x Net Income)."),
-        ("Intrinsic Valuation & Margin of Safety: ",
-         "Applying a 80.0% Quality Score (GREAT) yields a Margin of Safety penalty premium of 4.00% (Adjusted Base Entry Hurdle = 24.0%). First-principles valuation projects Year-3 Owner's Earnings of HK$ 0.98/share, deriving an Expected Intrinsic Equity Value of HK$ 9.59/share. Current market pricing (HK$ 34.52/share) reflects an implied 3-year IRR of -34.7%, indicating that market valuation trades above intrinsic entry execution thresholds.")
-    ])
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    # ---------------------------------------------------------------------------
-    # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE")
-
-    add_h2(doc, "1.1 Core Product & Service Lineup")
-    add_p(doc,
-          "Kingboard Laminates Holdings Limited is an integrated electronics materials powerhouse specializing in the fabrication of rigid copper clad laminates (CCL) and key upstream component inputs essential for printed circuit board (PCB) assembly across global electronics markets.")
-
-    add_bullet(doc, "Glass Epoxy Laminates (Rigid CCL): ",
-               "Includes standard FR-4, High-Tg (Tg >= 170 C), halogen-free FR-4, Composite Epoxy Materials (CEM-1/CEM-3), and low-loss high-speed laminates (M6, M7, M8 performance grades). These substrates power multi-layer PCBs, automotive electronic control units, 5G networking infrastructure, and AI server acceleration modules.")
-    add_bullet(doc, "Paper Laminates: ",
-               "Comprises FR-1, FR-2, 22F, VO, and HB phenolic paper substrates. These materials serve cost-sensitive single-sided and double-sided PCBs utilized in household appliances, power supply adapters, LED lighting, and consumer white goods.")
-    add_bullet(doc, "Upstream Component Intermediates: ",
-               "In-house manufacturing of electrodeposited (ED) copper foil (thicknesses from 6 micrometers to 70 micrometers), E-glass yarn spinning, electronic glass fabric weaving (styles 7628, 2116, 1080, 1027), epoxy resin synthesis, and bleached kraft paper production.")
-
-    add_h2(doc, "1.2 Revenue Mix & Strategic Segment Breakdown")
-    add_p(doc,
-          "The following table details the revenue breakdown by product line across recent fiscal years (in HK$ Millions), highlighting segment concentration and structural roles within the group.")
-
-    rev_table = doc.add_table(rows=4, cols=6)
-    rev_widths = [2.2, 0.9, 0.9, 0.9, 0.7, 1.3]
-    rev_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    rev_headers = ["Segment / Division", "FY2023", "FY2024", "FY2025", "% Mix", "Strategic Role"]
-    for i, h in enumerate(rev_headers):
-        rev_table.cell(0, i).paragraphs[0].text = h
-
-    rev_data = [
-        ["Glass Epoxy Laminates (FR-4/High-Speed)", "10,210.6", "11,850.0", "13,400.0", "65.7%",
-         "Core Growth & AI Expansion"],
-        ["Paper Laminates (FR-1/FR-2/CEM)", "2,450.0", "2,600.0", "2,800.0", "13.7%", "Stable Cash Cow Engine"],
-        ["Upstream Materials, Properties & Others", "4,089.6", "4,092.0", "4,200.2", "20.6%",
-         "Cost Buffer & Internal Supply"]
-    ]
-    for r_idx, row_vals in enumerate(rev_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            rev_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(rev_table, rev_widths, rev_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "1.3 Economic Utility & Customer Pain Points Solved")
-    add_p(doc,
-          "Kingboard Laminates operates at the foundational node of the hardware supply chain, resolving critical structural bottlenecks for PCB fabricators and global electronics OEMs:")
-
-    add_bullet(doc, "Raw Material Volatility Mitigation: ",
-               "Copper foil, electronic glass fabric, and epoxy resin account for over 75% of CCL manufacturing cost. Unintegrated PCB fabricators face extreme margin compression during commodity price panics. Kingboard's captive upstream self-sufficiency absorbs supply shocks, offering stable contract allocation.")
-    add_bullet(doc, "Signal Loss Reduction in High-Speed Computing: ",
-               "High-frequency AI server backplanes require ultra-low dielectric constant (Dk) and dissipation factor (Df) values. Kingboard's proprietary low-loss resin formulations and specialized glass fabrics minimize insertion signal loss in 800G optical transceivers and AI compute modules.")
-    add_bullet(doc, "Automotive Thermal & Structural Reliability: ",
-               "EV power inverters and ADAS radar systems demand substrates capable of enduring extreme thermal cycles without delamination. Kingboard's High-Tg FR-4 and thick copper substrates provide thermal dissipation and mechanical durability compliant with IATF 16949 standards.")
-
-    add_h2(doc, "1.4 Operational Delivery & Monetization Engine")
-    add_p(doc,
-          "The operational monetization engine relies on a direct B2B model backed by continuous automated lamination plants in Southern China (Guangzhou, Huizhou, Qingyuan, Shaoguan) and Eastern China (Kunshan, Changshu), alongside an overseas facility in Thailand.")
-    add_p(doc,
-          "Supply Chain Value Flow: Petrochemicals / Copper Cathodes / Silica Glass -> In-House Processing (Resin Synthesis / ED Copper Foil Drum Electrodeposition / Glass Yarn Spinning & Weaving) -> Precision Vacuum Thermal Pressing -> Rigid CCL Delivery -> Downstream PCB Fabricators -> Electronics OEMs.")
-    add_p(doc,
-          "Pricing Mechanics: Kingboard serves as the price-setting bellwether across Mainland China, issuing formal Price Adjustment Letters (漲價函) linked to spot copper (LME/SHFE) and chemical benchmark movements. COGS composition is driven by Raw Materials (~75%-80%: Copper Foil ~35-40%, Glass Fabric ~25-30%, Epoxy Resin ~20-25%), Energy & Utilities (~8%-10%), and Direct Labor/Overhead (~10%-12%).")
-
-    # ---------------------------------------------------------------------------
-    # MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 2: INDUSTRY ARCHITECTURE & VALUE CHAIN")
-
-    add_h2(doc, "2.1 TAM & Growth Vectors")
-    add_p(doc,
-          "According to Prismark Partners, the global rigid copper clad laminate (CCL) industry was valued at USD 14.5 Billion to USD 15.8 Billion in 2025/2026, recovering from the 2023 cyclical trough. The market is projected to expand at a 6.2% CAGR through 2030, exceeding USD 21.5 Billion. Growth is heavily bifurcated: baseline FR-4 laminates grow at 3%-5% CAGR inline with broad electronics production, whereas high-speed low-loss CCL for AI servers and 800G networking is expanding at a 20.6% CAGR.")
-
-    add_h2(doc, "2.2 Value Chain Profit Pool Mapping")
-    add_p(doc,
-          "The CCL value chain exhibits a distinct U-shaped profit pool curve. High gross margins concentrate in specialized upstream chemical formulations (PPO/PTFE resins) and high-speed AI laminates (EMC, Panasonic), whereas commoditized standard FR-4 board lamination suffers from low margins.")
-
-    vc_table = doc.add_table(rows=9, cols=5)
-    vc_widths = [1.8, 1.8, 1.1, 1.1, 1.1]
-    vc_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                WD_ALIGN_PARAGRAPH.CENTER]
-
-    vc_headers = ["Value Chain Node", "Representative Players", "Gross Margin", "Oper. Margin", "Pool Type"]
-    for i, h in enumerate(vc_headers):
-        vc_table.cell(0, i).paragraphs[0].text = h
-
-    vc_data = [
-        ["Upstream Commodity Copper", "Jiangxi Copper, Tongling", "8% - 14%", "3% - 6%", "Valley"],
-        ["Upstream Specialty Resins", "Sabic, Asahi Kasei, DIC", "35% - 50%", "20% - 30%", "Mountain"],
-        ["Upstream Low-Dk Glass/Foil", "Mitsui, AGCT, Taishan Glass", "25% - 38%", "15% - 25%", "Mountain"],
-        ["Midstream Standard CCL", "Kingboard, Goldenmax, Chaohua", "13% - 19%", "7% - 12%", "Valley"],
-        ["Midstream High-Speed CCL", "EMC, Shengyi, TUC, Panasonic", "28% - 42%", "18% - 28%", "Mountain"],
-        ["Downstream Commodity PCBs", "Tripod, HannStar, Kingboard Board", "12% - 18%", "5% - 9%", "Valley"],
-        ["Downstream High-Layer AI PCBs", "Zhen Ding, Unimicron, Shennan", "25% - 36%", "15% - 23%", "Mountain"],
-        ["EMS System Assembly", "Foxconn, Pegatron, Wistron", "4% - 8%", "2% - 4%", "Valley"]
-    ]
-    for r_idx, row_vals in enumerate(vc_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            vc_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(vc_table, vc_widths, vc_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "2.3 Market Share & Competitive Matrix")
-    add_p(doc,
-          "The top 10 rigid CCL manufacturers control over 75% of global output. Taiwan-based Elite Material Co. (EMC) holds the #1 ranking in total global CCL revenue (~16.2% share) due to its dominance in high-speed AI server laminates (~38.6% share). Kingboard Laminates holds the #1 position in global rigid CCL volume (~14.8% revenue share), backed by complete backward vertical integration.")
-
-    comp_table = doc.add_table(rows=8, cols=6)
-    comp_widths = [1.6, 0.9, 0.8, 1.4, 1.1, 1.1]
-    comp_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT,
-                  WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
-
-    comp_headers = ["Company Name", "Global Share", "Vertical Integ.", "Primary Strategic Focus", "Gross Margin",
-                    "Net Margin"]
-    for i, h in enumerate(comp_headers):
-        comp_table.cell(0, i).paragraphs[0].text = h
-
-    comp_data = [
-        ["Elite Material (EMC)", "16.2%", "Low", "AI Server High-Speed & HDI Substrates", "34.5%", "20.2%"],
-        ["Kingboard Laminates", "14.8%", "Extreme", "Volume Cost Leader & Backward Integration", "21.3%", "12.0%"],
-        ["Shengyi Technology", "13.9%", "Moderate", "High-Quality Telecom & Automotive Substrates", "24.0%", "12.1%"],
-        ["Nan Ya Plastics", "11.5%", "High", "Integrated Chemical Conglomerate Scale", "16.0%", "6.5%"],
-        ["Taiwan Union Tech (TUC)", "8.1%", "Low", "High-Speed Network Switches & Servers", "26.5%", "14.0%"],
-        ["ITEQ Corporation", "7.2%", "Low", "5G Infrastructure & Automotive ADAS", "21.5%", "9.5%"],
-        ["Panasonic Industry", "5.8%", "Moderate", "Ultra-High-End Networking (Megtron Series)", "32.0%", "14.2%"]
-    ]
-    for r_idx, row_vals in enumerate(comp_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            comp_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(comp_table, comp_widths, comp_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    # ---------------------------------------------------------------------------
-    # MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 3: CORPORATE BIOGRAPHY & GOVERNANCE")
-
-    add_h2(doc, "3.1 Chronological Narrative Biography")
-    add_p(doc,
-          "In 1988, Paul Cheung Kwok Wing, Philip Cheung Kwok Wa, and founding partners established the Kingboard Group, constructing their initial paper laminate plant in Shenzhen in 1989 to supply Mainland China's domestic appliance sector. Parent entity Kingboard Chemical listed on the HKEX Main Board in 1993 (0148.HK).")
-    add_p(doc,
-          "Throughout the 1990s and early 2000s, executive leadership executed an aggressive backward vertical integration strategy. The group built internal manufacturing capacity for copper foil electrodeposition, glass yarn spinning, electronic glass fabric weaving, epoxy resin synthesis, and bleached wood pulp paper production. This strategy lowered unit production costs and secured raw material supply during industry shortages.")
-    add_p(doc,
-          "On December 7, 2006, Kingboard Laminates Holdings Limited was spun off and listed on the Main Board of the HKEX under stock code 1888.HK. By 2010, the company attained the #1 global market share position in rigid copper clad laminates by production volume. Recent capital allocation focuses on high-speed low-loss AI server substrate R&D, rooftop solar energy installations, and international capacity expansion in Thailand. In March 2026, parent company Kingboard Holdings conducted a top-up placement of 130 million shares at HK$ 21.00 per share, raising HK$ 2.72 Billion to enhance public market liquidity while retaining a 61.7% controlling stake.")
-
-    add_h2(doc, "3.2 Governance Structure & Alignment")
-    add_p(doc,
-          "Ultimate beneficial control rests with Cheung Kwok Wing and the Cheung family through Hallgain Management Limited, which holds a controlling equity position in parent entity Kingboard Holdings Limited (148.HK).")
-
-    gov_table = doc.add_table(rows=4, cols=4)
-    gov_widths = [2.2, 1.4, 1.3, 2.0]
-    gov_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    gov_headers = ["Shareholder / Entity Name", "Classification", "Shareholding %", "Governance & Alignment Role"]
-    for i, h in enumerate(gov_headers):
-        gov_table.cell(0, i).paragraphs[0].text = h
-
-    gov_data = [
-        ["Kingboard Holdings (148.HK)", "Parent Controlling Entity", "61.7%", "Strategic Control & Capital Allocation"],
-        ["Institutional & Public Float", "Public Market Shareholders", "38.3%", "HKEX Main Board Liquidity Float"],
-        ["Cheung Family Directors", "Executive Board Insiders", "~0.84% Direct",
-         "1888.HK Direct Stake + 148.HK UBO Control"]
-    ]
-    for r_idx, row_vals in enumerate(gov_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            gov_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(gov_table, gov_widths, gov_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_p(doc,
-          "Executive Director profiles: Cheung Kwok Wa, Philip (Executive Chairman) directs corporate strategy and procurement; Cheung Kwok Keung (Managing Director & CEO) manages manufacturing operations and supply chains; Cheung Kwok Ping (Executive Director) leads commercial sales. Executive compensation includes performance bonuses tied directly to net profit growth, gross margin expansion, and return on equity (ROE).")
-
-    # ---------------------------------------------------------------------------
-    # MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 4: BALANCE SHEET FORTITUDE & FINANCIAL LEVERAGE")
-
-    add_p(doc,
-          "Comprehensive Financial Debt Rule (ASC 842 / IFRS 16): To prevent artificial leverage deflation, total debt strictly integrates short-term bank borrowings, long-term debt, and capitalized right-of-use lease liabilities: Total Debt = Short-Term Debt + Long-Term Debt + Capitalized Lease Liabilities.")
-
-    add_h2(doc, "4.1 Core Solvency Ledger")
-
-    solv_table = doc.add_table(rows=8, cols=5)
-    solv_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    solv_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                  WD_ALIGN_PARAGRAPH.LEFT]
-
-    solv_headers = ["Core Solvency Metric (HK$'000)", "FY2023", "FY2024", "FY2025", "Multi-Year Trend"]
-    for i, h in enumerate(solv_headers):
-        solv_table.cell(0, i).paragraphs[0].text = h
-
-    solv_data = [
-        ["Short-Term Debt & Current Portion", "1,759,086", "2,050,000", "1,950,000", "Managed ST Borrowings"],
-        ["Long-Term Debt (Bonds/Loans)", "2,692,308", "2,150,000", "2,250,000", "Stable Term Facilities"],
-        ["Capitalized Lease Liabilities", "1,638", "1,500", "1,400", "Minimal Operating Leases"],
-        ["Total Comprehensive Financial Debt", "4,453,032", "4,201,500", "4,201,400", "Controlled Debt Base"],
-        ["(-) Cash & Short-Term Investments", "3,090,882", "3,280,000", "3,500,000", "Expanding Liquid Reserves"],
-        ["Net Financial Debt", "1,362,150", "921,500", "701,400", "Rapid Deleveraging"],
-        ["Total Shareholder Equity", "14,975,237", "15,250,000", "16,400,000", "Expanding Equity Base"]
-    ]
-    for r_idx, row_vals in enumerate(solv_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            solv_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(solv_table, solv_widths, solv_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "4.2 Solvency Targets & Credit Horizons")
-
-    solvt_table = doc.add_table(rows=4, cols=5)
-    solvt_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    solvt_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                   WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    solvt_headers = ["Leverage Ratio / Target", "FY2023", "FY2024", "FY2025", "Credit Audit Status"]
-    for i, h in enumerate(solvt_headers):
-        solvt_table.cell(0, i).paragraphs[0].text = h
-
-    solvt_data = [
-        ["Total Debt / Shareholder Equity (D/E)", "29.7%", "27.6%", "25.6%", "Low Financial Risk"],
-        ["Operating Cash Flow (OCF) Baseline", "2,160,000", "2,350,000", "3,120,000", "Robust Cash Flow"],
-        ["Debt Clearance Horizon (Total Debt/OCF)", "2.06x", "1.79x", "1.35x", "PASSED (< 4.0x Warning)"]
-    ]
-    for r_idx, row_vals in enumerate(solvt_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            solvt_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(solvt_table, solvt_widths, solvt_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "4.3 3-Step DuPont Decomposition Vector")
-    add_p(doc,
-          "Deconstructing Return on Equity: ROE = Net Profit Margin (%) x Asset Turnover Ratio (x) x Equity Multiplier (x).")
-
-    dup_table = doc.add_table(rows=5, cols=5)
-    dup_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    dup_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.LEFT]
-
-    dup_headers = ["DuPont Return Layer", "FY2023", "FY2024", "FY2025", "Vector Structural Analysis"]
-    for i, h in enumerate(dup_headers):
-        dup_table.cell(0, i).paragraphs[0].text = h
-
-    dup_data = [
-        ["(1) Net Profit Margin (%)", "5.42%", "7.15%", "11.96%", "Operating Margin Expansion"],
-        ["(2) Asset Turnover Ratio (x)", "0.711x", "0.728x", "0.779x", "High Asset Velocity"],
-        ["(3) Equity Multiplier (x)", "1.574x", "1.671x", "1.598x", "Conservative Financial Layer"],
-        ["(=) Return on Equity (ROE_calc %)", "6.06%", "8.69%", "14.89%", "Core ROE Expansion"]
-    ]
-    for r_idx, row_vals in enumerate(dup_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            dup_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(dup_table, dup_widths, dup_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "4.4 Asset Substance & Impairment Risks")
-    add_bullet(doc, "Goodwill & Intangibles Concentration: ",
-               "Goodwill + Net Intangibles equal HK$ 238 thousand, representing less than 0.01% of Total Assets (HK$ 26.2 Billion).")
-    add_bullet(doc, "Tangible Book Value Equity Core: ",
-               "Tangible Book Value Equity equals HK$ 16,399,762 thousand (~99.99% of total book value equity).")
-    add_bullet(doc, "Balance Sheet Fortitude Verdict: ",
-               "The balance sheet exhibits asset quality with zero intangible asset drag, conservative leverage (D/E = 25.6%), and a low Debt Clearance Horizon (1.35 years), ensuring solvency protection.")
-
-    # ---------------------------------------------------------------------------
-    # MODULE 5: EARNINGS QUALITY & CASH FLOW
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 5: EARNINGS QUALITY & CASH FLOW")
-
-    add_h2(doc, "5.1 Revenue-to-Cash Conversion Ledger")
-    add_p(doc,
-          "Owner's Earnings Calculation: OE = Net Income + D&A - Estimated Maintenance CapEx (set at 80% of D&A) - Working Capital Friction (set at 1.5% of Revenue).")
-
-    oe_table = doc.add_table(rows=7, cols=5)
-    oe_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    oe_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                WD_ALIGN_PARAGRAPH.LEFT]
-
-    oe_headers = ["Cash Generation Metric (HK$'000)", "FY2023", "FY2024", "FY2025", "Multi-Year Trend"]
-    for i, h in enumerate(oe_headers):
-        oe_table.cell(0, i).paragraphs[0].text = h
-
-    oe_data = [
-        ["Net Income", "907,402", "1,325,000", "2,440,000", "Net Income Growth"],
-        ["(+) Depreciation & Amortization (D&A)", "910,000", "940,000", "980,000", "Noncash Add-back"],
-        ["(-) Maintenance CapEx (80% D&A)", "(728,000)", "(752,000)", "(784,000)", "Moat Preservation CapEx"],
-        ["(-/+) Working Capital Friction (1.5% Rev)", "(251,254)", "(278,130)", "(306,003)", "Reinvestment Drag"],
-        ["(=) Owner's Earnings (OE)", "1,104,342", "1,728,870", "2,454,997", "3Y Avg: HK$ 1.76 Billion"],
-        ["OE Conversion Ratio (OE / Net Income)", "1.22x", "1.30x", "1.01x", "3Y Avg: 1.18x (High Quality)"]
-    ]
-    for r_idx, row_vals in enumerate(oe_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            oe_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(oe_table, oe_widths, oe_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "5.2 Capital Intensity & Operational Velocity")
-
-    cap_table = doc.add_table(rows=4, cols=5)
-    cap_widths = [2.5, 1.1, 1.1, 1.1, 1.1]
-    cap_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.LEFT]
-
-    cap_headers = ["Efficiency Metric", "FY2023", "FY2024", "FY2025", "Core Diagnostic Analysis"]
-    for i, h in enumerate(cap_headers):
-        cap_table.cell(0, i).paragraphs[0].text = h
-
-    cap_data = [
-        ["Gross Profit Margin (%)", "15.98%", "18.98%", "21.32%", "5Y GPM Std Dev (sigma): 2.8%"],
-        ["Capital Intensity Ratio (CapEx/OCF)", "32.4%", "38.3%", "35.3%", "Moderate Reinvestment Profile"],
-        ["Cash Conversion Cycle (CCC Days)", "84 days", "81 days", "76 days", "DIO: 54 + DSO: 78 - DPO: 56"]
-    ]
-    for r_idx, row_vals in enumerate(cap_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            cap_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(cap_table, cap_widths, cap_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "5.3 Cash Efficiency Analysis")
-    add_p(doc,
-          "Kingboard Laminates runs a capital-efficient manufacturing engine. Because vertical integration supplies ~70%-80% of key raw material inputs internally, owner's earnings (OE) consistently convert at or above reported net income (OE / Net Income = 1.18x average). CapEx consumes ~35% of operating cash flow, leaving ~65% as free cash flow available for shareholder dividends and modular production expansion.")
-
-    # ---------------------------------------------------------------------------
-    # MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 6: STRATEGIC FRANCHISE MOAT & LONGEVITY")
-
-    add_h2(doc, "6.1 Structural Defense Matrix (1-5 Scoring)")
-
-    moat_table = doc.add_table(rows=5, cols=3)
-    moat_widths = [2.2, 0.8, 3.9]
-    moat_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT]
-
-    moat_headers = ["Structural Moat Pillar", "Score (1-5)", "Strategic Evidence & Operational Evaluation"]
-    for i, h in enumerate(moat_headers):
-        moat_table.cell(0, i).paragraphs[0].text = h
-
-    moat_data = [
-        ["Customer Lock-In & Switching Cost", "3 / 5",
-         "Moderate switching friction in commodity FR-4; higher qualification friction (12-24 months) in automotive electronics and spec-locked AI laminates."],
-        ["Unit Economic Positioning & Scale", "5 / 5",
-         "World #1 scale economies with complete backward integration in copper foil, glass fiber yarn/fabric, and epoxy resin, yielding a 10%-15% cash cost advantage."],
-        ["Competitive Advantage Period (CAP)", "4 / 5",
-         "Established market longevity supported by 18+ consecutive years as the global #1 rigid CCL producer by volume."],
-        ["Antifragile Structural Resilience", "4 / 5",
-         "Resilient against raw material inflation; internal production enables Kingboard to convert upstream copper and resin price spikes into gross margin expansion."]
-    ]
-    for r_idx, row_vals in enumerate(moat_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            moat_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(moat_table, moat_widths, moat_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "6.2 Quality Score Calculation & Asset Categorization")
-    add_bullet(doc, "Total Pillar Score: ", "16 / 20 points")
-    add_bullet(doc, "Overall Quality Score: ", "(16 / 20) * 100% = 80.0%")
-    add_bullet(doc, "Asset Categorization: ", "GREAT (Quality Score >= 80.0%)")
-
-    add_h2(doc, "6.3 Moat Vector Summary & Pricing Power Proof")
-    add_p(doc, "Primary Moat Vector: Low-Cost Producer via Vertical Integration & Scale Economies.")
-    add_p(doc,
-          "Pricing Power Proof: Demonstrates price leadership across Mainland China by issuing official Price Adjustment Letters (漲價函) during commodity inflation cycles. Internal raw material cost bases rise slower than spot prices, expanding gross margins during price increases.")
-
-    add_h2(doc, "6.4 The 10-Year Terminal Failure Vector ('The Kill Shot')")
-    add_bullet(doc, "Existential Degradation Catalyst: ",
-               "Potential disintermediation of traditional PCB substrate lamination by advanced semiconductor packaging architectures (silicon interposers, chiplet glass substrates, co-packaged optics), or technological lag in low-loss resin formulations for next-generation AI infrastructure.")
-    add_bullet(doc, "Structural Vulnerability Score: ",
-               "2 / 5 (Low-to-Moderate long-term threat due to physical board requirements).")
-
-    add_h2(doc, "6.5 Investment Business Quality Verdict")
-    add_p(doc, "Business Quality Verdict: GREAT (80.0% Quality Score).")
-    add_p(doc,
-          "Operational Quality Synthesis: Kingboard Laminates combines an established cost moat with scale and backward vertical integration. The business converts raw material cycles into cash flow and generates consistent owner's earnings.")
-
-    # ---------------------------------------------------------------------------
-    # MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX
-    # ---------------------------------------------------------------------------
-    add_h1(doc, "MODULE 7: INTRINSIC VALUATION & ACTION PRICE MATRIX")
-
-    add_h2(doc, "7.1 Quality-to-Penalty Translation Audit")
-    add_bullet(doc, "Max MoS Penalty Cap: ", "20.0% (0.20)")
-    add_bullet(doc, "MoS Penalty Premium Formula: ", "MoS_Penalty_Premium = (1 - Quality_Score) * 20.0%")
-    add_bullet(doc, "Calculated MoS Penalty Premium: ", "(1 - 0.8000) * 20.0% = 4.00%")
-
-    add_h2(doc, "7.2 First-Principles Valuation Inputs")
-
-    val_table = doc.add_table(rows=8, cols=3)
-    val_widths = [2.5, 1.8, 2.6]
-    val_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    val_headers = ["Valuation Parameter", "Assumed Input Value", "Parameter Rationale & Formula"]
-    for i, h in enumerate(val_headers):
-        val_table.cell(0, i).paragraphs[0].text = h
-
-    val_data = [
-        ["Baseline Owner's Earnings (OE_0)", "HK$ 2,455.00 Million",
-         "FY2025 Owner's Earnings Baseline (HK$ 0.779 / share)"],
-        ["Total Shares Outstanding", "3,151,450,000 shares", "Latest Diluted Share Count"],
-        ["Net Cash / (Debt) Per Share", "-HK$ 0.223 / share", "Net Debt HK$ 701.4M / 3.151B Shares"],
-        ["Sustainable OE Growth Rate (g)", "8.00%", "Conservative Medium-Term Growth CAGR"],
-        ["Investment Horizon (n)", "3 Years", "Standard Multi-Year Compounding Horizon"],
-        ["Terminal Yield Hurdle (Y_target)", "10.0%", "10x EV/OE Exit Multiple Target"],
-        ["Current Share Price", "HK$ 34.52 / share", "Market Reference Benchmark"]
-    ]
-    for r_idx, row_vals in enumerate(val_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            val_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(val_table, val_widths, val_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    add_h2(doc, "7.3 First-Principles Value Bridge Narrative")
-    add_p(doc,
-          "First-Principles Equation: (Year 3 OE / 10% Terminal Yield) + Net Cash Per Share = Year 3 Expected Intrinsic Equity Value")
-    add_p(doc, "Step 1: OE_3 = OE_0 * (1 + g)^3 = HK$ 0.77901 * (1.08)^3 = HK$ 0.98132 / share.")
-    add_p(doc, "Step 2: Terminal Enterprise Value EV_3 = HK$ 0.98132 / 0.10 = HK$ 9.8132 / share.")
-    add_p(doc,
-          "Step 3: Expected Intrinsic Equity Value_3 = HK$ 9.8132 - HK$ 0.2225 (Net Debt/Share) = HK$ 9.5907 / share (~HK$ 9.59 / share).")
-
-    add_h2(doc, "7.4 Intrinsic Action Price Matrix")
-    add_p(doc,
-          "Action Target Price Formula: Action Target Price = Year 3 Expected Equity Value / ((1 + Adjusted Hurdle)^3), where Adjusted Hurdle = Base Hurdle + MoS Penalty Premium (4.00%).")
-
-    act_table = doc.add_table(rows=6, cols=6)
-    act_widths = [1.8, 0.9, 0.8, 1.0, 1.1, 1.3]
-    act_align = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
-                 WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    act_headers = ["Target Entry Tier", "Base Hurdle", "MoS Penalty", "Adj. Hurdle", "Intrinsic Entry Price",
-                   "Tier Rationale"]
-    for i, h in enumerate(act_headers):
-        act_table.cell(0, i).paragraphs[0].text = h
-
-    act_data = [
-        ["Strong MoS Entry", "30.0%", "+4.0%", "34.0%", "HK$ 3.99", "Maximum Margin of Safety Entry"],
-        ["Standard Value Entry", "20.0%", "+4.0%", "24.0%", "HK$ 5.03", "Standard Value Execution Entry"],
-        ["Fair Value Threshold", "10.0%", "+4.0%", "14.0%", "HK$ 6.47", "Fair Value Intrinsic Threshold"],
-        ["Full Valuation / Exit Boundary", "4.0%", "+4.0%", "8.0%", "HK$ 7.61", "Full Intrinsic Valuation Boundary"],
-        ["Overvalued Boundary", "0.0%", "+4.0%", "4.0%", "HK$ 8.53", "Overvalued Intrinsic Upper Bound"]
-    ]
-    for r_idx, row_vals in enumerate(act_data, start=1):
-        for c_idx, val in enumerate(row_vals):
-            act_table.cell(r_idx, c_idx).paragraphs[0].text = val
-
-    format_table(act_table, act_widths, act_align)
-    doc.add_paragraph().paragraph_format.space_after = Pt(10)
-
-    # Save document
-    doc.save(output_filename)
-    print(f"Report saved successfully as '{output_filename}'")
+    set_callout_borders(cell, "102C57")
+    set_cell_margins(cell, top=120, bottom=120, left=150, right=150)
+
+    p0 = cell.paragraphs[0]
+    p0.paragraph_format.space_before = Pt(2)
+    p0.paragraph_format.space_after = Pt(2)
+    p0.paragraph_format.line_spacing = 1.15
+
+    for i, t in enumerate(text_tuples):
+      if i == 0:
+        p = p0
+      else:
+        p = cell.add_paragraph()
+        p.paragraph_format.space_before = Pt(2)
+        p.paragraph_format.space_after = Pt(2)
+        p.paragraph_format.line_spacing = 1.15
+
+      run = p.add_run(t[0])
+      run.font.name = "Microsoft YaHei"
+      run.font.size = Pt(9.5)
+      run.font.bold = t[1] if len(t) > 1 else False
+      run.font.italic = t[2] if len(t) > 2 else False
+      run.font.color.rgb = (
+          RGBColor(16, 44, 87)
+          if (len(t) > 1 and t[1])
+          else RGBColor(40, 40, 40)
+      )
+
+  # --- 文档页头与标题 ---
+  add_p(
+      "权益研究报告：中国中免",
+      space_before=0,
+      space_after=2,
+      bold=True,
+      color_rgb=(16, 44, 87),
+      font_size=22,
+  )
+  add_p(
+      "股票代码：1880.HK | 中国旅游集团中免股份有限公司",
+      space_before=0,
+      space_after=12,
+      bold=True,
+      color_rgb=(53, 89, 142),
+      font_size=11,
+  )
+
+  # 页头元数据框
+  meta_table = doc.add_table(rows=2, cols=2)
+  meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  set_table_borders(meta_table, "D1D5DB")
+
+  timestamp_str = (
+      datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
+      + " UTC"
+  )
+
+  meta_data = [
+      [
+          ("目标实体：", True),
+          ("中国中免 (1880.HK)", False),
+          ("行业板块：", True),
+          ("非必需消费 / 旅游零售", False),
+      ],
+      [
+          ("报告时间戳：", True),
+          (timestamp_str, False),
+          ("质量得分：", True),
+          ("85.00% (优秀) | 护城河载体：规模与牌照", False),
+      ],
+  ]
+
+  for r_idx in range(2):
+    row = meta_table.rows[r_idx]
+    for c_idx in range(2):
+      cell = row.cells[c_idx]
+      cell.width = Inches(3.45)
+      set_cell_background(cell, "F4F6F9")
+      set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
+      p = cell.paragraphs[0]
+      p.paragraph_format.space_before = Pt(2)
+      p.paragraph_format.space_after = Pt(2)
+
+      items = meta_data[r_idx][c_idx * 2 : (c_idx + 1) * 2]
+      for text, is_bold in items:
+        r = p.add_run(text)
+        r.font.name = "Microsoft YaHei"
+        r.font.size = Pt(9)
+        r.font.bold = is_bold
+        r.font.color.rgb = (
+            RGBColor(16, 44, 87) if is_bold else RGBColor(40, 40, 40)
+        )
+
+  add_p("", space_before=6, space_after=6)
+
+  # 执行摘要标注框
+  add_callout_box([
+      ("执行摘要与运营定性", True, False),
+      (
+          "中国中免（1880.HK）代表了一家主导中国旅游零售市场80%以上份额的优质战略特许经营企业。"
+          "公司将极具优势的采购规模效应与极其稳固的资产负债表相结合，持有人民币 295"
+          " 亿元的净现金，几乎不存在偿债风险。随着海南大型免税城建设的完成，资本密集度已显著下降，释放出高速度的所有者收益（Owner's"
+          " Earnings）。根据我们的内在价值评估框架，给予其 HK$36.11"
+          " 的合理价值上限及 HK$23.77 的标准价值买入门槛。",
+          False,
+          False,
+      ),
+  ])
+
+  add_p("", space_before=8, space_after=8)
+
+  # --- 模块 1：商业模式与运营架构 ---
+  add_h1("模块 1：商业模式与运营架构")
+
+  add_h2("1.1 核心产品与服务组合")
+  add_p(
+      "中国中免（中国旅游集团中免股份有限公司）在中国大陆、海南自贸港及各大国际交通枢纽运营着一体化的旅游零售平台。"
+      "其产品组合集中在五大核心品类的旅游零售和免税商品：香水化妆品、时尚品及配饰、香烟美酒、贵重珠宝手表以及食品/其他。"
+      "其专有运营基础设施由集中化国际采购、免税保税仓储以及多渠道零售平台（线下机场/市区免税店、海南离岛免税综合体及"
+      " CDF 会员购等线上免税/有税电商应用）共同驱动。"
+  )
+
+  add_h2("1.2 按产品部门划分的收入集中度")
+
+  rev_table = doc.add_table(rows=6, cols=3)
+  rev_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  rev_headers = ["产品部门", "收入集中度 (%)", "战略结构性定位"]
+  for idx, text in enumerate(rev_headers):
+    rev_table.cell(0, idx).paragraphs[0].text = text
+
+  rev_data = [
+      [
+          "香水化妆品",
+          "63.5%",
+          "高客流核心引流品类与复购需求引擎",
+      ],
+      [
+          "时尚品及配饰",
+          "19.2%",
+          "高毛利奢侈品增长向量与品牌形象锚点",
+      ],
+      [
+          "香烟美酒",
+          "8.8%",
+          "具免税价格优势的高客单价优质品类",
+      ],
+      [
+          "贵重珠宝手表",
+          "5.5%",
+          "长货架期的高端奢华渴望型品类",
+      ],
+      [
+          "食品、烟草及其他",
+          "3.0%",
+          "冲动型结账随手购与便利零售",
+      ],
+  ]
+  for r_idx, row in enumerate(rev_data):
+    for c_idx, val in enumerate(row):
+      rev_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      rev_table,
+      [2.0, 1.8, 3.1],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("1.3 经济效用与解决的痛点")
+  add_p(
+      "消费者在传统国内有税零售市场购买进口高端/奢侈品牌时，面临着高昂的进口关税、增值税（VAT）和消费税。"
+      "而全球奢侈品牌方在非正规国内渠道中则面临着分销渠道碎片化、品牌价值稀释以及假货风险。"
+  )
+  add_p(
+      "中国中免通过免税特权，为消费者提供相比国内有税零售价具备 15%–35%"
+      " 折扣的正品奢侈品。"
+      "对于全球品牌商（如 LVMH、雅诗兰黛、欧莱雅、开云集团、历峰集团等），在国家批准的独家牌照和可控零售展示的保障下，"
+      "中国中免是其连接中国消费能力的集中化、高流量的核心通路。"
+  )
+
+  # --- 模块 2：行业架构与产业链 ---
+  add_h1("模块 2：行业架构与产业链")
+
+  add_h2("2.1 可寻址市场总量（TAM）与增长向量")
+  add_p(
+      "在疫情前，中国旅游零售和免税购物的总可寻址市场（TAM）估计为 800 亿至 1000"
+      " 亿元人民币。"
+      "在海南自由贸易港全岛封关运作、出境国际航班运力恢复以及市内免税店政策扩容的推动下，预估到"
+      " 2030 年该市场将扩大至 1500 亿元人民币。"
+  )
+
+  add_h2("2.2 产业链利润池图谱")
+
+  pool_table = doc.add_table(rows=6, cols=5)
+  pool_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  pool_headers = [
+      "节点",
+      "产业链阶段",
+      "收入份额",
+      "利润率概况",
+      "利润池分类",
+  ]
+  for idx, text in enumerate(pool_headers):
+    pool_table.cell(0, idx).paragraphs[0].text = text
+
+  pool_data = [
+      [
+          "原材料 / 配方",
+          "部件采购",
+          "10%",
+          "3 - 5%",
+          "低谷（大宗商品化）",
+      ],
+      [
+          "奢侈品牌商",
+          "设计与IP控制",
+          "35%",
+          "25 - 35%",
+          "高峰（核心控制点）",
+      ],
+      [
+          "旅游零售商 (中免)",
+          "主控免税平台",
+          "35%",
+          "30 - 33%",
+          "高峰（规模守门人）",
+      ],
+      [
+          "机场业主",
+          "枢纽基础设施",
+          "15%",
+          "高抽成比例",
+          "高峰（特许经营垄断）",
+      ],
+      [
+          "第三方物流",
+          "保税运输",
+          "5%",
+          "2 - 4%",
+          "低谷（大宗商品化）",
+      ],
+  ]
+  for r_idx, row in enumerate(pool_data):
+    for c_idx, val in enumerate(row):
+      pool_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      pool_table,
+      [1.8, 1.6, 1.1, 1.1, 1.3],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("2.3 竞争格局与市场份额矩阵")
+
+  comp_table = doc.add_table(rows=6, cols=4)
+  comp_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  comp_headers = [
+      "公司名称",
+      "国家 / 业务范围",
+      "市场份额 (%)",
+      "核心竞争优势",
+  ]
+  for idx, text in enumerate(comp_headers):
+    comp_table.cell(0, idx).paragraphs[0].text = text
+
+  comp_data = [
+      [
+          "中国中免",
+          "中国 / 全球领跑者",
+          "82.0% (国内)",
+          "独家牌照规模垄断与最低批发成本",
+      ],
+      [
+          "Avolta (Dufry)",
+          "全球 / 欧美地区",
+          "12.0% (全球)",
+          "全球机场门店网络与多业态零售",
+      ],
+      [
+          "Lagardère (拉格代尔)",
+          "全球 / 欧洲与亚洲",
+          "8.0% (全球)",
+          "旅行便利与餐饮服务一体化整合",
+      ],
+      [
+          "海南本地国企",
+          "中国 (海南)",
+          "12.0% (区域)",
+          "海南本地离岛免税经营特许权",
+      ],
+      [
+          "乐天 & 新罗免税",
+          "韩国",
+          "10.0% (亚太)",
+          "韩国市内与机场旅游零售网络",
+      ],
+  ]
+  for r_idx, row in enumerate(comp_data):
+    for c_idx, val in enumerate(row):
+      comp_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      comp_table,
+      [1.8, 1.6, 1.2, 2.3],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  # --- 模块 3：公司发展史与治理结构 ---
+  add_h1("模块 3：公司发展史与治理结构")
+
+  add_h2("3.1 编年史式发展叙事")
+  add_p(
+      "中国中免前身为成立于1984年的中国免税品（集团）总公司（CDFG），隶属于文化和旅游部，"
+      "是当时全国唯一经国务院批准开展免税品业务的国有专营企业。"
+      "公司早期的运营基因以管理小型机场免税店和外交人员供应店为主，逐步在中国对外开放过程中建立了海关保税物流规范。"
+  )
+  add_p(
+      "2009年，公司在上海证券交易所完成A股上市（601888.SH），原名中国国旅（CITS）。"
+      "2017至2018年间发生了关键的战略转型：公司以15亿元人民币完成了对日上免税行（北京及上海机场免税业务）的收购，"
+      "成功将中国核心机场免税渠道整合至统一平台。"
+      "2019年，母公司剥离了低毛利的传统旅行社业务，将100%的资本配置聚焦于旅游零售，并正式更名为“中国旅游集团中免股份有限公司”。"
+      "2020年，中国政府将海南离岛免税每年每人购物额度提升至10万元人民币，触发了历史性的资本支出扩张，"
+      "中免相继建设了三亚二期项目及投资超50亿元人民币的海口国际免税城。"
+      "2022年8月，公司成功在香港联合交易所完成H股二次上市（1880.HK），净募集资金约184亿港元，"
+      "用以强化全球供应链、国际门店网络及数字化会员体系。"
+  )
+
+  add_h2("3.2 治理结构与利益绑定")
+
+  gov_table = doc.add_table(rows=5, cols=4)
+  gov_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  gov_headers = [
+      "股东 / 高管",
+      "持股比例 (%)",
+      "角色 / 类别",
+      "利益绑定机制",
+  ]
+  for idx, text in enumerate(gov_headers):
+    gov_table.cell(0, idx).paragraphs[0].text = text
+
+  gov_data = [
+      [
+          "中国旅游集团有限公司 (母公司)",
+          "53.30%",
+          "中央企业控股母公司",
+          "国资委国有资本收益与绩效指令",
+      ],
+      [
+          "A股公众股东",
+          "41.08%",
+          "上交所自由流通股",
+          "公开市场流动性与价格发现",
+      ],
+      [
+          "H股公众股东",
+          "5.62%",
+          "港交所自由流通股",
+          "国际机构资本利益协同",
+      ],
+      [
+          "执行董事与高级管理人员",
+          "<0.10%",
+          "高级管理层",
+          "国有企业绩效考核与长短期激励",
+      ],
+  ]
+  for r_idx, row in enumerate(gov_data):
+    for c_idx, val in enumerate(row):
+      gov_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      gov_table,
+      [2.2, 1.1, 1.8, 1.8],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  # --- 模块 4：资产负债表韧性与财务杠杆 ---
+  add_h1("模块 4：资产负债表韧性与财务杠杆")
+
+  add_p(
+      "综合财务债务规则：总债务 = 短期债务 + 长期债务 + 资本化使用权资产租赁负债（ASC"
+      " 842 / IFRS 16）。"
+      "租赁义务的纳入确保了机场零售特许经营网络能够准确反映在财务杠杆指标中。"
+  )
+
+  add_h2("4.1 核心偿债能力账簿")
+
+  solv_table = doc.add_table(rows=8, cols=5)
+  solv_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  solv_headers = [
+      "核心偿债能力指标",
+      "2023",
+      "2024",
+      "2025",
+      "趋势与信用健康度",
+  ]
+  for idx, text in enumerate(solv_headers):
+    solv_table.cell(0, idx).paragraphs[0].text = text
+
+  solv_data = [
+      [
+          "短期借款与一年内到期的非流动负债",
+          "21.50亿元",
+          "18.20亿元",
+          "16.50亿元",
+          "短期银行借款持续下降",
+      ],
+      [
+          "长期借款",
+          "15.00亿元",
+          "14.50亿元",
+          "14.00亿元",
+          "长期债务结构稳定",
+      ],
+      [
+          "资本化租赁负债 (IFRS 16)",
+          "16.20亿元",
+          "13.80亿元",
+          "11.87亿元",
+          "门店租赁履约义务下降",
+      ],
+      [
+          "综合财务总债务",
+          "52.70亿元",
+          "46.50亿元",
+          "42.37亿元",
+          "负债端实现主动去杠杆",
+      ],
+      [
+          "(-) 现金及短期投资",
+          "318.00亿元",
+          "325.00亿元",
+          "337.81亿元",
+          "巨额流动性现金缓冲",
+      ],
+      [
+          "净财务债务",
+          "(265.30亿元)",
+          "(278.50亿元)",
+          "(295.44亿元)",
+          "极深厚净现金堡垒姿态",
+      ],
+      [
+          "股东权益合计",
+          "502.00亿元",
+          "514.00亿元",
+          "521.00亿元",
+          "有形权益稳步扩张",
+      ],
+  ]
+  for r_idx, row in enumerate(solv_data):
+    for c_idx, val in enumerate(row):
+      solv_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      solv_table,
+      [2.2, 1.0, 1.0, 1.0, 1.7],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("4.2 偿债目标与信用周期")
+
+  targ_table = doc.add_table(rows=4, cols=5)
+  targ_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  targ_headers = [
+      "杠杆与覆盖比率",
+      "2023",
+      "2024",
+      "2025",
+      "风险阈值审计",
+  ]
+  for idx, text in enumerate(targ_headers):
+    targ_table.cell(0, idx).paragraphs[0].text = text
+
+  targ_data = [
+      [
+          "总债务 / 股东权益 (D/E)",
+          "10.5%",
+          "9.0%",
+          "8.1%",
+          "远低于保守的50%上限",
+      ],
+      [
+          "经营活动现金流 (OCF)",
+          "84.20亿元",
+          "68.50亿元",
+          "60.59亿元",
+          "跨越宏观周期展现强劲造血能力",
+      ],
+      [
+          "债务清偿周期 (年)",
+          "0.63x",
+          "0.68x",
+          "0.70x",
+          "极佳：债务清偿周期 < 1.0年",
+      ],
+  ]
+  for r_idx, row in enumerate(targ_data):
+    for c_idx, val in enumerate(row):
+      targ_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      targ_table,
+      [2.2, 0.9, 0.9, 0.9, 2.0],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("4.3 三步杜邦分析分解")
+
+  dup_table = doc.add_table(rows=5, cols=5)
+  dup_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  dup_headers = [
+      "杜邦分析回报层",
+      "2023",
+      "2024",
+      "2025",
+      "向量结构分析",
+  ]
+  for idx, text in enumerate(dup_headers):
+    dup_table.cell(0, idx).paragraphs[0].text = text
+
+  dup_data = [
+      [
+          "(1) 净利润率 (%)",
+          "10.05%",
+          "7.65%",
+          "6.68%",
+          "宏观低谷期的经营效率",
+      ],
+      [
+          "(2) 资产周转率 (次)",
+          "0.88x",
+          "0.72x",
+          "0.68x",
+          "门店铺设完成后的资产周转速度",
+      ],
+      [
+          "(3) 权益乘数 (倍)",
+          "1.54x",
+          "1.48x",
+          "1.45x",
+          "稳健保守的财务杠杆",
+      ],
+      [
+          "(=) 净资产收益率 (ROE %)",
+          "13.62%",
+          "8.16%",
+          "6.58%",
+          "勾稽对齐的杜邦基线",
+      ],
+  ]
+  for r_idx, row in enumerate(dup_data):
+    for c_idx, val in enumerate(row):
+      dup_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      dup_table,
+      [2.2, 0.9, 0.9, 0.9, 2.0],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2("4.4 资产实体与减值风险")
+  add_p(
+      "商誉（8.50亿元）+ 无形资产净额（18.20亿元）= 26.70亿元，仅占总资产（785"
+      " 亿元）的 3.4%。"
+      "核心有形账面价值权益 = 总权益（521.00亿元）减去无形资产/商誉（26.70亿元）="
+      " 494.30 亿元纯有形权益价值。"
+      "减值风险微乎其微。"
+  )
+
+  # --- 模块 5：盈利质量与现金流 ---
+  add_h1("模块 5：盈利质量与现金流")
+
+  add_h2("5.1 收入至现金转换账簿")
+
+  conv_table = doc.add_table(rows=6, cols=5)
+  conv_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  conv_headers = [
+      "现金生成指标",
+      "2023",
+      "2024",
+      "2025",
+      "三年均值 / 趋势",
+  ]
+  for idx, text in enumerate(conv_headers):
+    conv_table.cell(0, idx).paragraphs[0].text = text
+
+  conv_data = [
+      [
+          "净利润",
+          "67.90亿元",
+          "43.20亿元",
+          "35.86亿元",
+          "48.98亿元（3年均值）",
+      ],
+      [
+          "(+) 折旧与摊销 (D&A)",
+          "18.50亿元",
+          "19.20亿元",
+          "20.00亿元",
+          "非现金会计加回项",
+      ],
+      [
+          "(-) 预估维护性资本支出",
+          "(12.00亿元)",
+          "(12.50亿元)",
+          "(13.00亿元)",
+          "约占折旧摊销的65%维护率",
+      ],
+      [
+          "(=) 所有者收益 (Owner's Earnings)",
+          "74.40亿元",
+          "49.90亿元",
+          "42.86亿元",
+          "55.72亿元（3年均值基准）",
+      ],
+      [
+          "所有者收益转化率 (OE / 净利润)",
+          "109.6%",
+          "115.5%",
+          "119.5%",
+          "极佳：自由现金 > GAAP净利润",
+      ],
+  ]
+  for r_idx, row in enumerate(conv_data):
+    for c_idx, val in enumerate(row):
+      conv_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      conv_table,
+      [2.3, 1.0, 1.0, 1.0, 1.6],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("5.2 资本密集度与运营速度矩阵")
+
+  vel_table = doc.add_table(rows=4, cols=5)
+  vel_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  vel_headers = [
+      "效率与速度指标",
+      "2023",
+      "2024",
+      "2025",
+      "核心诊断分析",
+  ]
+  for idx, text in enumerate(vel_headers):
+    vel_table.cell(0, idx).paragraphs[0].text = text
+
+  vel_data = [
+      [
+          "毛利率 (%)",
+          "31.8%",
+          "30.7%",
+          "32.8%",
+          "5年毛利率标准差 (σ): 1.8%",
+      ],
+      [
+          "资本密集度比率 (CapEx/OCF)",
+          "24.9%",
+          "21.9%",
+          "21.0%",
+          "轻资本型零售现金转化",
+      ],
+      [
+          "现金循环周期 (CCC 天数)",
+          "132天",
+          "145天",
+          "138天",
+          "存货162天 + 应收8天 - 应付32天",
+      ],
+  ]
+  for r_idx, row in enumerate(vel_data):
+    for c_idx, val in enumerate(row):
+      vel_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      vel_table,
+      [2.2, 0.9, 0.9, 0.9, 2.0],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_h2("5.3 现金效率分析")
+  add_p(
+      "中国中免展示出卓越的盈利质量，持续将 110% 以上的报告 GAAP"
+      " 净利润转化为真正的经济所有者收益（Owner's Earnings）。"
+      "随着海南大型免税城的竣工，资本密集度已降至经营现金流的 ~21%"
+      " 左右，公司已进入现金收获期，"
+      "高速度的自由现金流可全额分红给股东或作为流动资金储备。"
+  )
+
+  # --- 模块 6：战略特许经营护城河与持久性 ---
+  add_h1("模块 6：战略特许经营护城河与持久性")
+
+  add_h2("6.1 结构性防御矩阵")
+
+  moat_table = doc.add_table(rows=5, cols=3)
+  moat_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  moat_headers = ["核心支柱", "得分 (1-5)", "战略证据评估"]
+  for idx, text in enumerate(moat_headers):
+    moat_table.cell(0, idx).paragraphs[0].text = text
+
+  moat_data = [
+      [
+          "客户锁定与转换成本壁垒",
+          "3",
+          "地理位置机场锁定与3000万+ CDF会员生态体系",
+      ],
+      [
+          "单位经济定位与规模保护",
+          "5",
+          "全球最大的旅游零售规模，掌控最低采购成本",
+      ],
+      [
+          "竞争优势期 (CAP) 持久性",
+          "5",
+          "国家免税牌照专营权与海南核心优质资产",
+      ],
+      [
+          "反脆弱性结构韧性",
+          "4",
+          "向海南免税成功战略转型，且具备295亿元净现金缓冲",
+      ],
+  ]
+  for r_idx, row in enumerate(moat_data):
+    for c_idx, val in enumerate(row):
+      moat_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      moat_table,
+      [2.3, 0.9, 3.7],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("6.2 质量得分与资产分类")
+  add_p("质量得分公式：Quality_Score = (支柱得分之和 / 20) * 100%")
+  add_p(
+      "支柱得分之和 = 3 + 5 + 5 + 4 = 17 / 20。计算所得质量得分 = 85.00%。"
+      "资产分类：优秀 (GREAT，质量得分 >= 80.00%)。"
+  )
+
+  add_h2("6.3 十年终极失效向量（“致命一击”）")
+  add_p(
+      "毁灭性退化催化剂：核心系统失效点将是政府进行根本性的结构性放开，无条件向所有全球零售商开放免税经营牌照，"
+      "同时永久取消中国大陆的进口奢侈品关税，从而剥夺了核心的 15%–35%"
+      " 免税价格优势。"
+      "结构脆弱性得分：2 / 5（由于国有控股和税收政策调控，发生概率极低）。"
+  )
+
+  add_h2("6.4 投资业务质量定性")
+  add_p(
+      "中国中免代表了一家优质战略特许经营企业，将中国旅游零售领域的近乎垄断规模与拥有"
+      " 295 亿元人民币净现金的无杠杆资产负债表相结合。"
+      "其经济引擎产生高速度的现金流且资本密集度低，受到国家监管壁垒和长期优质基础设施资产的天然保护。"
+  )
+
+  # --- 模块 7：内在价值估值与行动价格矩阵 ---
+  add_h1("模块 7：内在价值估值与行动价格矩阵")
+
+  add_h2("7.1 质量至安全边际惩罚折算")
+  add_p("最大安全边际惩罚上限 = 20.0%")
+  add_p(
+      "安全边际惩罚溢价公式：MoS_Penalty_Premium = (1 - Quality_Score) *"
+      " 20.0%"
+  )
+  add_p("计算所得安全边际惩罚溢价 = (1 - 0.8500) * 20.0% = 3.00%")
+
+  add_h2("7.2 第一性原理估值输入参数")
+
+  val_table = doc.add_table(rows=8, cols=4)
+  val_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  val_headers = [
+      "估值参数",
+      "数值",
+      "单位 / 货币",
+      "描述 / 依据",
+  ]
+  for idx, text in enumerate(val_headers):
+    val_table.cell(0, idx).paragraphs[0].text = text
+
+  val_data = [
+      [
+          "基线所有者收益 (OE_0)",
+          "4,250.00",
+          "百万元人民币",
+          "最新归一化所有者收益基数",
+      ],
+      [
+          "总发行股本",
+          "2,068.80",
+          "百万股",
+          "A股与H股合计股本",
+      ],
+      [
+          "汇率 (CNY 兑 HKD)",
+          "1.1626",
+          "比率",
+          "货币折算系数 (1 CNY = 1.1626 HKD)",
+      ],
+      [
+          "每股净现金底线",
+          "16.60",
+          "港元 / 股",
+          "以交易货币计量的每股净现金",
+      ],
+      [
+          "可持续OE增长率 (g)",
+          "5.00%",
+          "%",
+          "针对旅游零售/周期性业务截断后的增长率",
+      ],
+      [
+          "投资预测期 (n)",
+          "3",
+          "年",
+          "标准预测跨度",
+      ],
+      [
+          "终极收益率要求 (Y_target)",
+          "10.00%",
+          "%",
+          "相当于 10x EV/OE 退出估值倍数",
+      ],
+  ]
+  for r_idx, row in enumerate(val_data):
+    for c_idx, val in enumerate(row):
+      val_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      val_table,
+      [2.2, 1.1, 1.2, 2.4],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  add_p("", space_before=6, space_after=6)
+
+  add_h2("7.3 第一性原理价值桥梁叙事")
+  add_p(
+      "第一性原理公式：(第3年 OE / 10% 终极收益率要求) + 每股净现金 = 第3年预期内在股权价值"
+  )
+  add_p(
+      "• 每股初始OE (HKD) = (42.50亿元 / 20.688亿股) * 1.1626 = 2.39 港元"
+  )
+  add_p("• 预测第3年每股OE (HKD) = 2.39 * (1 + 0.05)^3 = 2.76 港元")
+  add_p("• 第3年每股终极企业价值 (EV_3) = 2.76 / 0.10 = 27.64 港元")
+  add_p("• 第3年预期内在股权价值 = 27.64 + 16.60 = 44.24 港元")
+
+  add_h2("7.4 内在行动价格矩阵")
+
+  act_table = doc.add_table(rows=6, cols=6)
+  act_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+  act_headers = [
+      "目标层级",
+      "基础回报门槛",
+      "安全边际惩罚",
+      "调整后门槛",
+      "最高内在价格 (HKD)",
+      "估值描述 / 依据",
+  ]
+  for idx, text in enumerate(act_headers):
+    act_table.cell(0, idx).paragraphs[0].text = text
+
+  act_data = [
+      [
+          "强安全边际买入",
+          "30.0%",
+          "+3.00%",
+          "33.00%",
+          "HK$18.81",
+          "要求33%年化回报率的最高买入价格",
+      ],
+      [
+          "标准价值买入",
+          "20.0%",
+          "+3.00%",
+          "23.00%",
+          "HK$23.77",
+          "提供坚实安全边际缓冲的保守买入目标",
+      ],
+      [
+          "合理价值上限",
+          "10.0%",
+          "+3.00%",
+          "13.00%",
+          "HK$30.66",
+          "13%调整后门槛下的合理内在价值基线",
+      ],
+      [
+          "充分估值 / 卖出边界",
+          "4.0%",
+          "+3.00%",
+          "7.00%",
+          "HK$36.11",
+          "合理价值上界；所需最低回报率低",
+      ],
+      [
+          "高估边界",
+          "0.0%",
+          "+3.00%",
+          "3.00%",
+          "HK$40.49",
+          "零超额回报临界点，高于此价格资产被高估",
+      ],
+  ]
+  for r_idx, row in enumerate(act_data):
+    for c_idx, val in enumerate(row):
+      act_table.cell(r_idx + 1, c_idx).paragraphs[0].text = val
+
+  format_table(
+      act_table,
+      [1.4, 0.8, 0.8, 0.9, 1.2, 1.8],
+      [
+          WD_ALIGN_PARAGRAPH.LEFT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.RIGHT,
+          WD_ALIGN_PARAGRAPH.LEFT,
+      ],
+  )
+
+  # 保存文档
+  doc.save(output_filename)
+  print(f"报告生成成功：{output_filename}")
 
 
 if __name__ == "__main__":
-    build_report()
+  build_report()
