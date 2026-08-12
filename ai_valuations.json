@@ -892,5 +892,56 @@
     "standard_exit": 6.30,
     "strong_sell": 7.06
     }
+  },
+  {
+  "ticker": "2155.HK",
+  "company_name": "森松國際",
+  "valuation_date": "2026-08-12",
+  "quality_score": 0.7750,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1750,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 5.78,
+  "price_targets": {
+    "strong_buy": 4.81,
+    "standard_entry": 5.45,
+    "standard_exit": 7.30,
+    "strong_sell": 8.18
+    }
+  },
+  {
+  "ticker": "0855.HK",
+  "company_name": "中国水务",
+  "valuation_date": "2026-08-12",
+  "quality_score": 0.6750,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1050,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 4.56,
+  "price_targets": {
+    "strong_buy": 1.49,
+    "standard_entry": 1.68,
+    "standard_exit": 2.24,
+    "strong_sell": 2.51
+    }
+  },
+  {
+  "ticker": "6110.HK",
+  "company_name": "TOPSPORTS",
+  "valuation_date": "2026-08-12",
+  "quality_score": 0.7750,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1850,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 1.26,
+  "price_targets": {
+    "strong_buy": 2.83,
+    "standard_entry": 3.19,
+    "standard_exit": 4.27,
+    "strong_sell": 4.78
+    }
   }
 ]
