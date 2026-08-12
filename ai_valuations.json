@@ -1052,17 +1052,17 @@
   "ticker": "2360.HK",
   "company_name": "優品360",
   "valuation_date": "2026-08-12",
-  "quality_score": 0.8500,
-  "asset_categorization": "Great",
+  "quality_score": 0.6000,
+  "asset_categorization": "Good",
   "roic_5y_avg": 0.2250,
   "terminal_ev_oe_multiple": 13.33,
   "currency": "HKD",
   "current_market_price": 1.62,
   "price_targets": {
-    "strong_buy": 3.35,
-    "standard_entry": 3.80,
-    "standard_exit": 5.09,
-    "strong_sell": 5.71
+    "strong_buy": 1.38,
+    "standard_entry": 1.55,
+    "standard_exit": 2.04,
+    "strong_sell": 2.27
     }
   },
   {
