@@ -875,5 +875,22 @@
     "standard_exit": 10.00,
     "strong_sell": 11.18
     }
+  },
+  {
+  "ticker": "1361.HK",
+  "company_name": "361度",
+  "valuation_date": "2026-08-12",
+  "quality_score": 0.7250,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1350,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 4.85,
+  "price_targets": {
+    "strong_buy": 4.17,
+    "standard_entry": 4.71,
+    "standard_exit": 6.30,
+    "strong_sell": 7.06
+    }
   }
 ]
