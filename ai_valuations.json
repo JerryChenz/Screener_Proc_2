@@ -1200,5 +1200,158 @@
     "standard_exit": 3.42,
     "strong_sell": 3.83
     }
+  },
+  {
+  "ticker": "0639.HK",
+  "company_name": "SHOUGANG RES",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.7000,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1450,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 2.44,
+  "price_targets": {
+    "strong_buy": 2.59,
+    "standard_entry": 2.93,
+    "standard_exit": 3.90,
+    "strong_sell": 4.36
+    }
+  },
+  {
+  "ticker": "0291.HK",
+  "company_name": "CHINA RES BEER",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.8000,
+  "asset_categorization": "Great",
+  "roic_5y_avg": 0.1980,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "HKD",
+  "current_market_price": 22.36,
+  "price_targets": {
+    "strong_buy": 12.18,
+    "standard_entry": 13.78,
+    "standard_exit": 18.43,
+    "strong_sell": 20.64
+    }
+  },
+  {
+  "ticker": "000066.SZ",
+  "company_name": "中国长城",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.5000,
+  "asset_categorization": "Gruesome",
+  "roic_5y_avg": 0.0050,
+  "terminal_ev_oe_multiple": 6.67,
+  "currency": "CNY",
+  "current_market_price": 14.82,
+  "price_targets": {
+    "strong_buy": -0.3417,
+    "standard_entry": -0.3844,
+    "standard_exit": -0.5067,
+    "strong_sell": -0.5640
+    }
+  },
+  {
+  "ticker": "002236.SZ",
+  "company_name": "大华股份",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1380,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "CNY",
+  "current_market_price": 16.50,
+  "price_targets": {
+    "strong_buy": 4.60,
+    "standard_entry": 5.19,
+    "standard_exit": 6.93,
+    "strong_sell": 7.75
+    }
+  },
+  {
+  "ticker": "603230.SS",
+  "company_name": "内蒙新华",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1350,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "CNY",
+  "current_market_price": 8.50,
+  "price_targets": {
+    "strong_buy": 6.49,
+    "standard_entry": 7.34,
+    "standard_exit": 9.79,
+    "strong_sell": 10.95
+    }
+  },
+  {
+  "ticker": "603260.SS",
+  "company_name": "合盛硅业",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.7000,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1850,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "CNY",
+  "current_market_price": 35.10,
+  "price_targets": {
+    "strong_buy": 19.22,
+    "standard_entry": 21.73,
+    "standard_exit": 28.92,
+    "strong_sell": 32.32
+    }
+  },
+  {
+  "ticker": "601669.SS",
+  "company_name": "中国电建",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.5000,
+  "asset_categorization": "Gruesome",
+  "roic_5y_avg": 0.0520,
+  "terminal_ev_oe_multiple": 6.67,
+  "currency": "CNY",
+  "current_market_price": 4.81,
+  "price_targets": {
+    "strong_buy": null,
+    "standard_entry": null,
+    "standard_exit": null,
+    "strong_sell": null
+    }
+  },
+  {
+  "ticker": "002179.SZ",
+  "company_name": "中航光电",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1450,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "CNY",
+  "current_market_price": 35.46,
+  "price_targets": {
+    "strong_buy": 7.01,
+    "standard_entry": 7.93,
+    "standard_exit": 10.57,
+    "strong_sell": 11.83
+    }
+  },
+  {
+  "ticker": "000858.SZ",
+  "company_name": "五粮液",
+  "valuation_date": "2026-08-13",
+  "quality_score": 0.8500,
+  "asset_categorization": "Great",
+  "roic_5y_avg": 0.2280,
+  "terminal_ev_oe_multiple": 13.33,
+  "currency": "CNY",
+  "current_market_price": 75.50,
+  "price_targets": {
+    "strong_buy": 82.70,
+    "standard_entry": 93.67,
+    "standard_exit": 125.63,
+    "strong_sell": 140.84
+    }
   }
 ]
