@@ -1355,22 +1355,22 @@
     }
   },
   {
- "ticker": "300979.CH",
- "company_name": "华利集团",
- "valuation_date": "2026-08-19",
- "quality_score": 0.8500,
- "asset_categorization": "Great",
- "roic_5y_avg": 0.2182,
- "terminal_ev_oe_multiple": 13.33,
- "currency": "CNY",
- "current_market_price": 34.01,
- "price_targets": {
-   "strong_buy": 25.07,
-   "standard_entry": 28.39,
-   "standard_exit": 38.08,
-   "strong_sell": 42.69
-   }
- },
+  "ticker": "300979.SZ",
+  "company_name": "华利集团",
+  "valuation_date": "2026-08-19",
+  "quality_score": 0.8400,
+  "asset_categorization": "Great",
+  "roic_5y_avg": 0.3723,
+  "terminal_ev_oe_multiple": 13.33,
+  "currency": "CNY",
+  "current_market_price": 34.54,
+  "price_targets": {
+    "strong_buy": 24.69,
+    "standard_entry": 27.96,
+    "standard_exit": 37.48,
+    "strong_sell": 42.01
+    }
+  },
   {
   "ticker": "2382.HK",
   "company_name": "舜宇光學科技",
