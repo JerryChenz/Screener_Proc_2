@@ -1387,5 +1387,73 @@
     "standard_exit": 38.17,
     "strong_sell": 42.70
     }
+  },
+  {
+  "ticker": "2032.HK",
+  "company_name": "苏泊尔",
+  "valuation_date": "2026-08-19",
+  "quality_score": 0.8000,
+  "asset_categorization": "Great",
+  "roic_5y_avg": 0.2650,
+  "terminal_ev_oe_multiple": 13.33,
+  "currency": "HKD",
+  "current_market_price": 44.50,
+  "price_targets": {
+    "strong_buy": 24.22,
+    "standard_entry": 27.40,
+    "standard_exit": 36.65,
+    "strong_sell": 41.05
+    }
+  },
+  {
+  "ticker": "2511.HK",
+  "company_name": "中顺洁柔",
+  "valuation_date": "2026-08-19",
+  "quality_score": 0.6500,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.0820,
+  "terminal_ev_oe_multiple": 6.67,
+  "currency": "HKD",
+  "current_market_price": 7.82,
+  "price_targets": {
+    "strong_buy": 1.41,
+    "standard_entry": 1.59,
+    "standard_exit": 2.11,
+    "strong_sell": 2.35
+    }
+  },
+  {
+  "ticker": "002236.SZ",
+  "company_name": "大华股份",
+  "valuation_date": "2026-08-19",
+  "quality_score": 0.6750,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.1320,
+  "terminal_ev_oe_multiple": 10.00,
+  "currency": "CNY",
+  "current_market_price": 16.30,
+  "price_targets": {
+    "strong_buy": 5.10,
+    "standard_entry": 5.75,
+    "standard_exit": 7.65,
+    "strong_sell": 8.54
+    }
+  },
+  {
+  "ticker": "MCD",
+  "company_name": "McDonald's Corporation",
+  "valuation_date": "2026-08-19",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "roic_5y_avg": 0.2050,
+  "terminal_ev_oe_multiple": 13.33,
+  "currency": "USD",
+  "current_market_price": 266.67,
+  "price_targets": {
+    "strong_buy": 82.23,
+    "standard_entry": 92.95,
+    "standard_exit": 124.02,
+    "strong_sell": 138.74
+    }
   }
 ]
