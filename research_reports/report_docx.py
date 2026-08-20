@@ -1,656 +1,814 @@
-# -*- coding: utf-8 -*-
-"""
-================================================================================
-EQUITY RESEARCH REPORT GENERATOR: HUALI INDUSTRIAL GROUP (300979.SZ)
-STYLE PROFILE: Morgan Stanley Sell-Side Equity Research / Global Consumer & Footwear
-================================================================================
-"""
-
 import os
+import sys
 from datetime import datetime
 import docx
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
-
-# ==========================================
-# PALETTE CONSTANTS & DESIGN TOKENS
-# ==========================================
-# Morgan Stanley / Institutional Research Navy Palette
-COLOR_PRIMARY_HEX = "0B2545"    # Institutional Deep Navy
-COLOR_SECONDARY_HEX = "134074"  # Slate / Sub-Heading Navy
-COLOR_BODY_HEX = "1D2A44"       # Dark Slate Charcoal
-COLOR_BG_LIGHT_HEX = "EEF4F8"   # Light Corporate Grey/Blue
-COLOR_ZEBRA_HEX = "F6F8FA"      # Subtle Alternating Row Tint
-COLOR_BORDER_HEX = "CCD2D9"     # Clean Table Border
-COLOR_CALLOUT_HEX = "F0F4F9"    # High-Priority Callout Shading
-COLOR_WHITE_HEX = "FFFFFF"
-
-COLOR_PRIMARY_RGB = RGBColor(11, 37, 69)
-COLOR_SECONDARY_RGB = RGBColor(19, 64, 116)
-COLOR_BODY_RGB = RGBColor(29, 42, 68)
-COLOR_WHITE_RGB = RGBColor(255, 255, 255)
+from docx.oxml import parse_xml, OxmlElement
+from docx.oxml.ns import nsdecls, qn
 
 
-# ==========================================
-# FORMATTING & XML HELPER FUNCTIONS
-# ==========================================
-
-def set_cell_background(cell, hex_color):
-    """Sets the background color of a table cell."""
-    tcPr = cell._tc.get_or_add_tcPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}" w:val="clear"/>')
-    tcPr.append(shd)
-
-
-def set_cell_margins(cell, top=100, bottom=100, left=120, right=120):
-    """Sets cell padding in dxa (1 pt = 20 dxa)."""
-    tcPr = cell._tc.get_or_add_tcPr()
-    tcMar = parse_xml(
-        f'<w:tcMar {nsdecls("w")}>'
-        f'<w:top w:w="{top}" w:type="dxa"/>'
-        f'<w:bottom w:w="{bottom}" w:type="dxa"/>'
-        f'<w:left w:w="{left}" w:type="dxa"/>'
-        f'<w:right w:w="{right}" w:type="dxa"/>'
-        f'</w:tcMar>'
-    )
-    tcPr.append(tcMar)
-
-
-def set_table_borders(table, color=COLOR_BORDER_HEX):
-    """Applies clean horizontal institutional borders with open sides."""
-    tblPr = table._tbl.tblPr
-    borders = parse_xml(
-        f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="8" w:space="0" w:color="{color}"/>'
-        f'<w:bottom w:val="single" w:sz="10" w:space="0" w:color="{color}"/>'
-        f'<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{color}"/>'
-        f'<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'</w:tblBorders>'
-    )
-    tblPr.append(borders)
-
-
-def set_font_run(run, font_name="Arial", size_pt=10, bold=False, italic=False, color_rgb=COLOR_BODY_RGB):
-    """Enforces standard typography across all paragraphs."""
-    run.font.name = font_name
-    run.font.size = Pt(size_pt)
-    run.font.bold = bold
-    run.font.italic = italic
-    run.font.color.rgb = color_rgb
-
-
-def add_p(doc, text="", space_before=0, space_after=4, line_spacing=1.15, align=WD_ALIGN_PARAGRAPH.LEFT,
-          bold=False, italic=False, font_size=10, color_rgb=COLOR_BODY_RGB):
-    """Inserts a standard body paragraph."""
-    p = doc.add_paragraph()
-    p.alignment = align
-    p.paragraph_format.space_before = Pt(space_before)
-    p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = line_spacing
-    if text:
-        run = p.add_run(text)
-        set_font_run(run, "Arial", font_size, bold, italic, color_rgb)
-    return p
-
-
-def add_h1(doc, text):
-    """Heading 1: Institutional major section title."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(14)
-    p.paragraph_format.space_after = Pt(6)
-    p.paragraph_format.keep_with_next = True
-    pPr = p._p.get_or_add_pPr()
-    pBdr = parse_xml(
-        f'<w:pBdr {nsdecls("w")}>'
-        f'<w:bottom w:val="single" w:sz="12" w:space="4" w:color="{COLOR_PRIMARY_HEX}"/>'
-        f'</w:pBdr>'
-    )
-    pPr.append(pBdr)
-    run = p.add_run(text)
-    set_font_run(run, "Arial", 14, bold=True, color_rgb=COLOR_PRIMARY_RGB)
-    return p
-
-
-def add_h2(doc, text):
-    """Heading 2: Sub-section heading."""
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(10)
-    p.paragraph_format.space_after = Pt(4)
-    p.paragraph_format.keep_with_next = True
-    run = p.add_run(text)
-    set_font_run(run, "Arial", 11.5, bold=True, color_rgb=COLOR_SECONDARY_RGB)
-    return p
-
-
-def add_bullet(doc, text, bold_prefix="", space_after=3):
-    """Inserts a styled bullet point with bold prefix."""
-    p = doc.add_paragraph(style='List Bullet')
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = 1.15
-    if bold_prefix:
-        r_pre = p.add_run(bold_prefix)
-        set_font_run(r_pre, "Arial", 9.5, bold=True, color_rgb=COLOR_BODY_RGB)
-    if text:
-        r_txt = p.add_run(text)
-        set_font_run(r_txt, "Arial", 9.5, bold=False, color_rgb=COLOR_BODY_RGB)
-    return p
-
-
-def add_callout_box(doc, title, text_paragraphs):
-    """Renders a sell-side Executive Summary callout box."""
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = tbl.cell(0, 0)
-    cell.width = Inches(6.9)
-
-    tcPr = cell._tc.get_or_add_tcPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{COLOR_CALLOUT_HEX}" w:val="clear"/>')
-    tcPr.append(shd)
-
-    borders = parse_xml(
-        f'<w:tcBorders {nsdecls("w")}>'
-        f'<w:left w:val="single" w:sz="24" w:space="0" w:color="{COLOR_PRIMARY_HEX}"/>'
-        f'<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
-        f'</w:tcBorders>'
-    )
-    tcPr.append(borders)
-    set_cell_margins(cell, top=130, bottom=130, left=150, right=150)
-
-    p0 = cell.paragraphs[0]
-    p0.paragraph_format.space_before = Pt(0)
-    p0.paragraph_format.space_after = Pt(4)
-    r_title = p0.add_run(title.upper())
-    set_font_run(r_title, "Arial", 10.5, bold=True, color_rgb=COLOR_PRIMARY_RGB)
-
-    for t in text_paragraphs:
-        p = cell.add_paragraph()
-        p.paragraph_format.space_before = Pt(2)
-        p.paragraph_format.space_after = Pt(3)
-        p.paragraph_format.line_spacing = 1.15
-        r = p.add_run(t)
-        set_font_run(r, "Arial", 9.5, color_rgb=COLOR_BODY_RGB)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-
-
-def format_table(table, col_widths=None, alignments=None):
-    """Enforces institutional table formatting with zebra striping and pagination controls."""
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(table, COLOR_BORDER_HEX)
-    for r_idx, row in enumerate(table.rows):
-        trPr = row._tr.get_or_add_trPr()
-        trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-        if r_idx == 0:
-            trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
-
-        for c_idx, cell in enumerate(row.cells):
-            set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            if r_idx == 0:
-                set_cell_background(cell, COLOR_PRIMARY_HEX)
-            else:
-                set_cell_background(cell, COLOR_WHITE_HEX if r_idx % 2 == 1 else COLOR_ZEBRA_HEX)
-
-            if col_widths and c_idx < len(col_widths):
-                cell.width = col_widths[c_idx]
-
-            for p in cell.paragraphs:
-                p.paragraph_format.space_before = Pt(2)
-                p.paragraph_format.space_after = Pt(2)
-                p.paragraph_format.line_spacing = 1.1
-                if alignments and c_idx < len(alignments):
-                    p.alignment = alignments[c_idx]
-                for run in p.runs:
-                    if r_idx == 0:
-                        set_font_run(run, "Arial", 8.5, bold=True, color_rgb=COLOR_WHITE_RGB)
-                    else:
-                        set_font_run(run, "Arial", 8.5, color_rgb=COLOR_BODY_RGB)
-
-
-# ==========================================
-# REPORT BUILDER IMPLEMENTATION
-# ==========================================
-
-def build_report(output_filename="Huali_Industrial_300979_Research_Report.docx"):
+def build_report(output_filename="PG_Institutional_IC_Report.docx"):
     doc = Document()
 
-    # Standard 0.8-inch institutional margins
+    # --------------------------------------------------------------------------
+    # 1. PAGE SETUP & MARGINS (0.8 Inches on all sides)
+    # --------------------------------------------------------------------------
     for section in doc.sections:
         section.top_margin = Inches(0.8)
         section.bottom_margin = Inches(0.8)
         section.left_margin = Inches(0.8)
         section.right_margin = Inches(0.8)
 
-    # Document Header & Title
-    p_pre = doc.add_paragraph()
-    p_pre.paragraph_format.space_before = Pt(0)
-    p_pre.paragraph_format.space_after = Pt(2)
-    r_pre = p_pre.add_run("EQUITY RESEARCH | GLOBAL CONSUMER DISCRETIONARY & FOOTWEAR ODM")
-    set_font_run(r_pre, "Arial", 8.5, bold=True, color_rgb=COLOR_SECONDARY_RGB)
+    # --------------------------------------------------------------------------
+    # 2. INSTITUTIONAL PALETTE & TYPOGRAPHY CONSTANTS
+    # --------------------------------------------------------------------------
+    HEX_PRIMARY = "0B2545"  # Deep Navy (Headers & Major Structural Lines)
+    HEX_SECONDARY = "134074"  # Slate Navy (Subheadings & Key Metrics)
+    HEX_BODY = "1D2A44"  # Charcoal Slate (Body Text)
+    HEX_LIGHT_BG = "EEF4F8"  # Institutional Light Ice (Meta Table Background)
+    HEX_ZEBRA = "F6F8FA"  # Subtle Alternating Row Tint
+    HEX_BORDER = "CCD2D9"  # Precision Soft Grey (Borders)
+    HEX_CALLOUT_BG = "F0F4F9"  # Pale Ice Blue (Callout Background)
+    HEX_WHITE = "FFFFFF"  # Pure White
 
-    p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_before = Pt(0)
-    p_title.paragraph_format.space_after = Pt(3)
-    r_title = p_title.add_run("Huali Industrial Group (300979.SZ)")
-    set_font_run(r_title, "Arial", 20, bold=True, color_rgb=COLOR_PRIMARY_RGB)
+    RGB_PRIMARY = RGBColor(11, 37, 69)
+    RGB_SECONDARY = RGBColor(19, 64, 116)
+    RGB_BODY = RGBColor(29, 42, 68)
+    RGB_WHITE = RGBColor(255, 255, 255)
 
-    p_sub = doc.add_paragraph()
-    p_sub.paragraph_format.space_before = Pt(0)
-    p_sub.paragraph_format.space_after = Pt(10)
-    r_sub = p_sub.add_run("Best-in-Class Operating Velocity Meets Net Cash Fortress; Initiating Absolute Owner's Earnings Valuation")
-    set_font_run(r_sub, "Arial", 11, bold=True, color_rgb=COLOR_SECONDARY_RGB)
+    FONT_FAMILY = "Arial"
 
-    # Key Metadata Table
-    current_timestamp = datetime.now().strftime("%B %d, %Y")
+    # --------------------------------------------------------------------------
+    # 3. MODULAR XML HELPER FUNCTIONS
+    # --------------------------------------------------------------------------
+    def set_cell_background(cell, hex_color):
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('shd'):
+                tcPr.remove(child)
+        shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
+        tcPr.append(shd)
+
+    def set_cell_margins(cell, top=80, bottom=80, left=100, right=100):
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('tcMar'):
+                tcPr.remove(child)
+        tcMar = parse_xml(
+            f'<w:tcMar {nsdecls("w")}>'
+            f'<w:top w:w="{top}" w:type="dxa"/>'
+            f'<w:bottom w:w="{bottom}" w:type="dxa"/>'
+            f'<w:left w:w="{left}" w:type="dxa"/>'
+            f'<w:right w:w="{right}" w:type="dxa"/>'
+            f'</w:tcMar>'
+        )
+        tcPr.append(tcMar)
+
+    def set_table_borders(table, color=HEX_BORDER, sz="4", val="single"):
+        tblPr = table._tbl.tblPr
+        for child in list(tblPr):
+            if child.tag.endswith('tblBorders'):
+                tblPr.remove(child)
+        borders = parse_xml(
+            f'<w:tblBorders {nsdecls("w")}>'
+            f'<w:top w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:bottom w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:left w:val="none"/>'
+            f'<w:right w:val="none"/>'
+            f'<w:insideH w:val="{val}" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+            f'<w:insideV w:val="none"/>'
+            f'</w:tblBorders>'
+        )
+        tblPr.append(borders)
+
+    def make_row_cant_split(row):
+        trPr = row._tr.get_or_add_trPr()
+        if not trPr.xpath('./w:cantSplit'):
+            trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+
+    def make_row_header(row):
+        trPr = row._tr.get_or_add_trPr()
+        if not trPr.xpath('./w:tblHeader'):
+            trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
+
+    def add_p(text="", bold=False, italic=False, font_size=9.5, color=RGB_BODY,
+              align=WD_ALIGN_PARAGRAPH.LEFT, space_before=0, space_after=4, line_spacing=1.15):
+        p = doc.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.space_before = Pt(space_before)
+        p.paragraph_format.space_after = Pt(space_after)
+        p.paragraph_format.line_spacing = line_spacing
+        if text:
+            run = p.add_run(text)
+            run.bold = bold
+            run.italic = italic
+            run.font.name = FONT_FAMILY
+            run.font.size = Pt(font_size)
+            run.font.color.rgb = color
+        return p
+
+    def add_h1(text):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(14)
+        p.paragraph_format.space_after = Pt(5)
+        p.paragraph_format.keep_with_next = True
+
+        pPr = p._p.get_or_add_pPr()
+        pBdr = parse_xml(
+            f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="12" w:space="4" w:color="{HEX_PRIMARY}"/></w:pBdr>')
+        pPr.append(pBdr)
+
+        run = p.add_run(text)
+        run.bold = True
+        run.font.name = FONT_FAMILY
+        run.font.size = Pt(14.0)
+        run.font.color.rgb = RGB_PRIMARY
+        return p
+
+    def add_h2(text):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(10)
+        p.paragraph_format.space_after = Pt(3)
+        p.paragraph_format.keep_with_next = True
+
+        run = p.add_run(text)
+        run.bold = True
+        run.font.name = FONT_FAMILY
+        run.font.size = Pt(11.5)
+        run.font.color.rgb = RGB_SECONDARY
+        return p
+
+    def add_h3(text):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(7)
+        p.paragraph_format.space_after = Pt(2)
+        p.paragraph_format.keep_with_next = True
+
+        run = p.add_run(text)
+        run.bold = True
+        run.font.name = FONT_FAMILY
+        run.font.size = Pt(10.5)
+        run.font.color.rgb = RGB_PRIMARY
+        return p
+
+    def add_bullet(bold_prefix, text, font_size=9.5, space_after=3):
+        p = doc.add_paragraph(style='List Bullet')
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(space_after)
+        p.paragraph_format.line_spacing = 1.15
+
+        if bold_prefix:
+            r_bold = p.add_run(bold_prefix)
+            r_bold.bold = True
+            r_bold.font.name = FONT_FAMILY
+            r_bold.font.size = Pt(font_size)
+            r_bold.font.color.rgb = RGB_BODY
+
+        r_text = p.add_run(text)
+        r_text.font.name = FONT_FAMILY
+        r_text.font.size = Pt(font_size)
+        r_text.font.color.rgb = RGB_BODY
+        return p
+
+    def add_callout_box(paragraphs_data, title="EXECUTIVE INVESTMENT THESIS & AUDIT FINDINGS"):
+        tbl = doc.add_table(rows=1, cols=1)
+        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        tbl.autofit = False
+
+        cell = tbl.cell(0, 0)
+        cell.width = Inches(6.9)
+        set_cell_background(cell, HEX_CALLOUT_BG)
+        set_cell_margins(cell, top=120, bottom=120, left=140, right=140)
+
+        tcPr = cell._tc.get_or_add_tcPr()
+        for child in list(tcPr):
+            if child.tag.endswith('tcBorders'):
+                tcPr.remove(child)
+        borders = parse_xml(
+            f'<w:tcBorders {nsdecls("w")}>'
+            f'<w:top w:val="none"/>'
+            f'<w:left w:val="single" w:sz="24" w:space="0" w:color="{HEX_PRIMARY}"/>'
+            f'<w:bottom w:val="none"/>'
+            f'<w:right w:val="none"/>'
+            f'</w:tcBorders>'
+        )
+        tcPr.append(borders)
+
+        p = cell.paragraphs[0]
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.15
+        r_title = p.add_run(title)
+        r_title.bold = True
+        r_title.font.name = FONT_FAMILY
+        r_title.font.size = Pt(10.5)
+        r_title.font.color.rgb = RGB_PRIMARY
+
+        for item in paragraphs_data:
+            p_item = cell.add_paragraph()
+            p_item.paragraph_format.space_before = Pt(2)
+            p_item.paragraph_format.space_after = Pt(3)
+            p_item.paragraph_format.line_spacing = 1.15
+            if isinstance(item, tuple):
+                prefix, body = item
+                r_pre = p_item.add_run(prefix)
+                r_pre.bold = True
+                r_pre.font.name = FONT_FAMILY
+                r_pre.font.size = Pt(9.5)
+                r_pre.font.color.rgb = RGB_BODY
+
+                r_b = p_item.add_run(body)
+                r_b.font.name = FONT_FAMILY
+                r_b.font.size = Pt(9.5)
+                r_b.font.color.rgb = RGB_BODY
+            else:
+                r = p_item.add_run(item)
+                r.font.name = FONT_FAMILY
+                r.font.size = Pt(9.5)
+                r.font.color.rgb = RGB_BODY
+
+        sp = doc.add_paragraph()
+        sp.paragraph_format.space_before = Pt(0)
+        sp.paragraph_format.space_after = Pt(4)
+
+    def format_table(table, col_widths, alignments):
+        set_table_borders(table)
+        for i, row in enumerate(table.rows):
+            make_row_cant_split(row)
+            if i == 0:
+                make_row_header(row)
+
+            is_header = (i == 0)
+            is_even = (i % 2 == 0) and not is_header
+
+            for j, cell in enumerate(row.cells):
+                cell.width = Inches(col_widths[j])
+                align = alignments[j]
+
+                set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
+
+                if is_header:
+                    set_cell_background(cell, HEX_PRIMARY)
+                elif is_even:
+                    set_cell_background(cell, HEX_ZEBRA)
+                else:
+                    set_cell_background(cell, HEX_WHITE)
+
+                for p in cell.paragraphs:
+                    p.alignment = align
+                    p.paragraph_format.space_before = Pt(0)
+                    p.paragraph_format.space_after = Pt(0)
+                    p.paragraph_format.line_spacing = 1.05
+                    for run in p.runs:
+                        run.font.name = FONT_FAMILY
+                        if is_header:
+                            run.bold = True
+                            run.font.size = Pt(8.5)
+                            run.font.color.rgb = RGB_WHITE
+                        else:
+                            run.font.size = Pt(8.5)
+                            run.font.color.rgb = RGB_BODY
+
+    # --------------------------------------------------------------------------
+    # HEADER METADATA & TITLE
+    # --------------------------------------------------------------------------
+    add_p("Institutional Fundamental Research | Investment Committee Memorandum",
+          bold=True, font_size=20, color=RGB_PRIMARY, space_before=0, space_after=2)
+    add_p("Comprehensive Operational Architecture, Forensic Accounting, Capital Structure & Intrinsic Valuation Audit",
+          bold=True, font_size=11.0, color=RGB_SECONDARY, space_before=0, space_after=8)
+
+    # Metadata Table (2-column x 2-row table)
     meta_table = doc.add_table(rows=2, cols=2)
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    meta_widths = [Inches(3.45), Inches(3.45)]
+    meta_table.autofit = False
+    set_table_borders(meta_table, color="CCD2D9", sz="6")
+
+    meta_widths = [3.45, 3.45]
+    audit_time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     meta_data = [
         [
-            f"TICKER: 300979.SZ / 300979.CH | SECTOR: Footwear ODM/OEM\nHEADQUARTERS: Zhongshan, Guangdong / Operations: Vietnam & Indonesia",
-            f"DATE: {current_timestamp} | COVERAGE: Initiation of Coverage\nPROFILE: High-ROIC Compounder / Defensive Net Cash Fortress"
+            ("Target Entity: ", "The Procter & Gamble Company (NYSE: PG)"),
+            ("Audit Timestamp: ", f"{audit_time_str} (Closed Market Mandate)")
         ],
         [
-            f"BUSINESS QUALITY SCORE: 85.00% [Asset Tier: GREAT]\nCAPITAL PRODUCTIVITY: 5-Year Average ROIC of 21.82% (Top Decile)",
-            f"BALANCE SHEET FORTRESS: Net Cash of Rmb 7.00 Bn (~Rmb 6.00/sh)\nINTRINSIC VALUE BASELINE: Rmb 46.65/sh (3Y Forward Target)"
+            ("Quality Score & Class: ", "75.00% | Good Asset (5-Pillar Sum: 19/25)"),
+            ("Capital Return & Credit: ", "20.48% 5Y Avg ROIC | Aa3/AA- Balance Sheet Fortress")
         ]
     ]
 
     for r_idx, row in enumerate(meta_table.rows):
+        make_row_cant_split(row)
         for c_idx, cell in enumerate(row.cells):
-            cell.width = meta_widths[c_idx]
-            set_cell_background(cell, COLOR_BG_LIGHT_HEX)
-            set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
-            cell.text = meta_data[r_idx][c_idx]
-            for p in cell.paragraphs:
-                p.paragraph_format.space_before = Pt(1)
-                p.paragraph_format.space_after = Pt(1)
-                p.paragraph_format.line_spacing = 1.15
-                for run in p.runs:
-                    set_font_run(run, "Arial", 8.5, color_rgb=COLOR_BODY_RGB)
+            cell.width = Inches(meta_widths[c_idx])
+            set_cell_background(cell, HEX_LIGHT_BG)
+            set_cell_margins(cell, top=70, bottom=70, left=100, right=100)
+            p = cell.paragraphs[0]
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.line_spacing = 1.1
+            prefix, val = meta_data[r_idx][c_idx]
+            r1 = p.add_run(prefix)
+            r1.bold = True
+            r1.font.name = FONT_FAMILY
+            r1.font.size = Pt(8.5)
+            r1.font.color.rgb = RGB_PRIMARY
+            r2 = p.add_run(val)
+            r2.font.name = FONT_FAMILY
+            r2.font.size = Pt(8.5)
+            r2.font.color.rgb = RGB_BODY
 
-    set_table_borders(meta_table, COLOR_BORDER_HEX)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_before = Pt(0)
+    p_sp.paragraph_format.space_after = Pt(6)
 
-    # Executive Summary Callout
-    add_callout_box(
-        doc,
-        "Executive Investment Thesis & Key Takeaways",
-        [
-            "The Global Scale & High-Margin ODM Champion: Huali Industrial Group is the world's second-largest athletic footwear manufacturer by volume (>220mn pairs/year). Deep integration with tier-1 global brands (Nike, Deckers/HOKA, On Running, New Balance, Puma, and Adidas) under an engineered ODM framework provides immense sticky switching costs and superior pricing resilience.",
-            "Balance Sheet Fortress with Supernormal Capital Efficiency: Huali operates with Rmb ~7.0bn in surplus net cash (Rmb 6.00/share), zero long-term debt, and a cash conversion horizon of just 0.22 years. The business generates industry-leading ROIC (5-year average of 21.82%), sustained ROE of ~20%, and an Owner's Earnings conversion rate of >105%.",
-            "First-Principles Intrinsic Value Framework: Modeling a 3-year holding horizon at a conservative 5.0% steady-state growth rate and a 7.5% terminal yield hurdle (13.33x EV/OE exit multiple), combined with Rmb 6.00/share net cash, yields a 3-Year Fair Intrinsic Value of Rmb 46.65. Applying an 85.00% Quality Score (3.0% margin-of-safety penalty), our Standard Entry Price is Rmb 28.39, with a Strong Margin-of-Safety Buy Trigger at Rmb 25.07."
-        ]
-    )
+    # Executive Callout Box
+    thesis_points = [
+        ("Core Operational Machine: ",
+         "Procter & Gamble represents an entrenched global consumer staple titan generating $87.0B in net sales across 10 essential, daily-use categories. The enterprise's structural competitive advantage is anchored in its 'Noticeable Superiority' formulation architecture, global distribution scale across 180+ countries, and ~$9.1B annual marketing reinvestment engine that commands a 15%–30% retail price premium over generic alternatives."),
+        ("Forensic Quality & Cash Velocity: ",
+         "P&G exhibits pristine earnings realization with an Owner's Earnings cash conversion ratio of 101.9% ($15.92B OE vs. $16.10B Net Income). A negative Cash Conversion Cycle (-17.5 days) ensures that working capital growth is fully funded by trade payables (DPO ~98.7 days) rather than equity capital, generating superior cash conversion efficiency across inflationary macro shocks."),
+        ("Balance Sheet & Solvency Fortress: ",
+         "Under comprehensive credit definitions (integrating $11.30B ST debt, $24.80B LT debt, and $1.15B capitalized leases), P&G carries $37.25B of total debt ($27.30B net debt). Supported by $19.56B in annual operating cash flow, the Debt Clearance Horizon stands at a conservative 1.90 years, securing top-tier commercial paper liquidity and credit ratings (Aa3/AA-)."),
+        ("Valuation & Capital Allocation Decision: ",
+         "From the perspective of a private owner evaluating long-term cash generation, P&G's Fundamental Intrinsic Value is calculated at $90.95 per share (based on a Tier-1 7.50% terminal yield hurdle on Year-3 Owner's Earnings of $7.70/share minus $11.75 net debt/share). Applying a disciplined 21.25% Margin of Safety establishes an Initial Entry Target of $71.63 per share. With current market quotes at $144.60 per share (implied 4.93% OE yield / 20.3x EV/OE), the equity trades at a 101.9% premium to entry hurdle. The Capital Allocation Committee mandates maintaining PG on the Watchlist until market dislocations offer an adequate margin of safety.")
+    ]
+    add_callout_box(thesis_points)
 
-    # ==========================================
+    # --------------------------------------------------------------------------
     # MODULE 1: BUSINESS MODEL & OPERATIONAL ARCHITECTURE
-    # ==========================================
-    add_h1(doc, "1. Business Model & Operational Architecture (What, Why, Who & How)")
+    # --------------------------------------------------------------------------
+    add_h1("1. Business Model, Value Proposition & Operational Architecture")
 
-    add_h2(doc, "1.1 Technical Capabilities & Value-Add Systems (What is Delivered)")
-    add_p(doc,
-          "Huali is not a commoditized contract manufacturer; it functions as a deeply integrated co-creator and strategic ODM platform across the athletic footwear lifecycle. The company bridges early-stage 2D/3D industrial design, proprietary chemical compounding, rapid tooling, and multi-hub manufacturing:")
-    add_bullet(doc,
-               "Operates physically segregated R&D and design centers for strategic key accounts (Nike, Deckers, On, Adidas), guaranteeing strict intellectual property protection and dedicated design capacity.",
-               "Dedicated Brand R&D Hubs: ")
-    add_bullet(doc,
-               "Utilizes 3D computer-aided modeling, VR fitting, laser sintering 3D printing, and high-precision multi-axis CNC tooling to compress prototyping cycles from weeks to several days.",
-               "Digital Prototyping & Precision Tooling: ")
-    add_bullet(doc,
-               "Integrates supercritical foaming, customized EVA/PU elastomeric compounding, automated robotic stitchers, and precision cold-cement bonding across more than 180 controlled assembly steps.",
-               "Advanced Chemical & Assembly Processes: ")
+    add_h2("1.1 Technical Core & Manufacturing Infrastructure")
+    add_p(
+        "The Procter & Gamble Company (NYSE: PG) operates as a specialized manufacturer and global brand orchestrator of daily-use consumer packaged goods. The operational architecture is organized into five empowered Sector Business Units (SBUs): Fabric & Home Care; Baby, Feminine & Family Care; Beauty; Health Care; and Grooming. Rather than competing on low-cost generic assembly, P&G's operating model relies on proprietary chemical engineering, high-speed automated converting lines, biological enzyme formulations, and mechanical blade micro-stamping that deliver scientifically demonstrable performance superiority.")
+    add_p(
+        "P&G's manufacturing footprint spans dozens of mega-facilities globally, integrating direct Vendor Managed Inventory (VMI) links and automated distribution logistics. In categories like Fabric Care, P&G leverages proprietary surfactant blends and cold-water enzyme catalysts (Tide, Ariel) that remove complex bio-stains at low wash temperatures. In Grooming, precision metallurgy and multi-blade ergonomic cartridges (Gillette, Venus) maintain microscopic edge sharpness across dozens of shaves. This technical core transforms bulk commodities (surfactants, polymer resins, fluff pulp, steel coils) into highly branded, high-margin unit consumables.")
 
-    add_h2(doc, "1.2 Revenue Architecture by Product Category (Revenue Mix)")
-    add_p(doc, "Revenues are almost exclusively derived from athletic and performance footwear manufacturing:")
+    add_h2("1.2 Revenue Mix & Segmental Economics")
+    add_p(
+        "Based on audited financial statements for the fiscal year ended June 30, 2026, P&G generated $87.00 billion in consolidated net sales. The revenue mix, scale, and operational profit margins across the five SBUs are detailed below:")
 
-    tbl_rev = doc.add_table(rows=5, cols=4)
-    tbl_rev_widths = [Inches(2.2), Inches(1.3), Inches(1.1), Inches(2.3)]
-    tbl_rev_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    # Table 1: Revenue Mix
+    rev_table = doc.add_table(rows=6, cols=5)
+    rev_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    rev_table.autofit = False
+
+    rev_headers = ["Sector Business Unit (SBU)", "FY26 Net Sales ($B)", "Mix (%)", "Operating Margin (%)",
+                   "Core Anchor Brand Franchises"]
+    for j, h in enumerate(rev_headers):
+        rev_table.cell(0, j).paragraphs[0].text = h
 
     rev_rows = [
-        ["Product Segment", "FY2024 Revenue (Rmb Bn)", "Mix (%)", "Strategic Positioning & Margin Profile"],
-        ["Athletic & Casual Footwear", "21.09", "87.83%", "Core cash generator; performance running, training, and athleisure"],
-        ["Outdoor Boots & Specialized", "1.28", "5.31%", "Higher ASP segment; complex waterproofing and technical builds"],
-        ["Sports Sandals / Casual & Other", "1.65", "6.86%", "Counter-cyclical summer volume; balances plant line capacity"],
-        ["Total / Consolidated", "24.01", "100.00%", "227mn pairs shipped; #2 global market position"]
+        ["Fabric & Home Care", "$30.45 B", "35.0%", "24.5%",
+         "Tide, Ariel, Downy, Gain, Dawn, Cascade, Febreze, Swiffer"],
+        ["Baby, Feminine & Family Care", "$21.75 B", "25.0%", "21.8%",
+         "Pampers, Luvs, Always, Tampax, Always Discreet, Bounty, Charmin"],
+        ["Beauty", "$15.66 B", "18.0%", "22.6%", "Head & Shoulders, Pantene, Herbal Essences, Old Spice, Olay, SK-II"],
+        ["Health Care", "$12.18 B", "14.0%", "27.2%",
+         "Oral-B, Crest, Vicks, Metamucil, Pepto-Bismol, Align, Neurobion"],
+        ["Grooming", "$6.96 B", "8.0%", "28.5%", "Gillette, Venus, Braun, King C. Gillette, Series Shave Care"]
     ]
-    for r_idx, row in enumerate(tbl_rev.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = rev_rows[r_idx][c_idx]
-    format_table(tbl_rev, tbl_rev_widths, tbl_rev_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(rev_rows):
+        for j, val in enumerate(row_data):
+            rev_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "1.3 Resolving Tier-1 Brand Supply Friction (Why it Matters)")
-    add_p(doc,
-          "Global athletic brands face four major operational bottlenecks: (1) accelerating consumer product cycles vs. elongated OEM lead times; (2) rising mid-sole tech complexity vs. fragmented supplier quality; (3) escalating labor costs vs. margin defense; and (4) single-region geopolitical risk. Huali addresses these frictions via:")
-    add_bullet(doc,
-               "Massive, dense manufacturing clusters in Northern Vietnam and Central Java (Indonesia) yield unit labor and overhead costs significantly lower than Chinese coastal and fragmented regional peers.",
-               "Scale & Geographic Cost Arbitrage: ")
-    add_bullet(doc,
-               "First-pass yield and shipping acceptance rates consistently exceed 98.5%, with On-Time In-Full (OTIF) rates near 100%, protecting client marketing and commercial launch calendars.",
-               "Execution & Quality Assurance: ")
-    add_bullet(doc,
-               "Proprietary mold development and line customization create switching frictions; retooling to a competitor requires 6-9 months of recertification and unhedged stockout risks.",
-               "Substantial Customer Lock-In: ")
+    format_table(rev_table, [1.8, 1.1, 0.7, 1.1, 2.2],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "1.4 Client Portfolio & Monetization Framework (Who & How)")
-    add_bullet(doc,
-               "Nike/Converse (World #1), Deckers (rapid scaling of HOKA; stable UGG franchise), VF Corp (Vans/Timberland), and Puma.",
-               "Anchor Client Base: ")
-    add_bullet(doc,
-               "On Running, New Balance, Asics, Lululemon, and Adidas. Adidas and On Running represent key incremental volume drivers as multi-factory capacity ramps.",
-               "High-Growth Growth Vectors: ")
-    add_p(doc,
-          "Monetization & Flow of Goods: Operating under an FOB cost-plus margin structure, raw material procurement is driven by firm customer orders. Key input prices are negotiated directly between brand clients and suppliers, insulating Huali from commodity swings. Production is coordinated via trading hubs in Hong Kong/Zhongshan, produced in Vietnam/Indonesia, and shipped directly to client distribution networks worldwide.")
+    add_p("", space_after=3)
+    add_h2("1.3 Structural Customer Friction Solved (Why it Matters)")
+    add_p(
+        "P&G's customer value proposition addresses non-negotiable household biological and physical hygiene frictions where product failure creates immediate switching and economic penalties. In laundry, sub-standard generic detergents fail to eliminate sebum stains and odors, resulting in premature garment replacement and repeat wash cycles; Tide's cold-water formulation delivers quantifiable energy savings ($100+ annually per household) while preserving textile integrity. In infant care, diaper leakage causes infant sleep disruption and contact dermatitis; Pampers' absorbent core technology locks moisture away for up to 12 hours. In oral care, therapeutic dentifrices (Crest Pro-Health, Oral-B iO) clinically arrest gingivitis, preventing multi-thousand-dollar periodontal procedures. Consumers willingly pay a 15%–30% cash premium because the risk-adjusted cost of product failure vastly exceeds the small absolute dollar savings of generic alternatives.")
 
-    # ==========================================
-    # MODULE 2: INDUSTRY ARCHITECTURE & COMPETITIVE DYNAMICS
-    # ==========================================
-    add_h1(doc, "2. Industry Structure, Value Chain Profit Pools & Peer Benchmarking")
+    add_h2("1.4 Key Accounts & Monetization Framework")
+    add_p(
+        "P&G distributes its product stack through a global omnichannel network spanning mass merchandisers, grocery stores, membership club warehouses, drugstores, department stores, and rapidly growing e-commerce platforms (accounting for ~18% of global sales). Customer concentration is led by Walmart Inc. and its affiliates, which represented approximately 16% of consolidated net sales in FY2026, FY2025, and FY2024. The top ten global retail customers collectively represent approximately 43% of total net sales.")
+    add_p(
+        "Monetization is entirely transaction-driven repeat consumable volume. P&G enforces disciplined pricing architecture backed by Joint Business Planning (JBP) with retail partners. Rather than simple price-taking, P&G acts as category captain for major retailers, optimizing shelf space layout, promo cadence, and inventory turns. Inflationary cost increases in petrochemicals, resins, and pulp are systematically passed through to wholesale list prices within 6 to 18 months, supported by package downsizing, trade promotion optimization, and premium tier innovation rollouts.")
 
-    add_h2(doc, "2.1 Addressable Market & Secular Growth Drivers (TAM)")
-    add_p(doc,
-          "The global athletic footwear retail market exceeds USD 150bn, translating into an ex-factory manufacturing TAM of USD 55-65bn. We forecast a 2024-2030 CAGR of 5.0%-6.5%, driven by structural tailwinds: secular athleisure adoption, expanding performance road/trail running participation, and market share gains by disruptive challenger brands.")
+    # --------------------------------------------------------------------------
+    # MODULE 2: VALUE CHAIN PROFIT POOLS & COMPETITIVE POSITIONING
+    # --------------------------------------------------------------------------
+    add_h1("2. Value Chain Profit Pools & Competitive Positioning")
 
-    add_h2(doc, "2.2 Value Chain Profit Pool Mapping (Where Economic Rent Resides)")
-    add_p(doc, "The athletic footwear value chain exhibits clear profit polarization, with leading scale ODMs capturing defensible economics:")
+    add_h2("2.1 Ex-Factory TAM & Secular Growth Vectors")
+    add_p(
+        "The global Fast-Moving Consumer Goods (FMCG) household, personal care, and hygiene market represents a Total Addressable Market (TAM) of approximately $1.15 trillion. Long-term secular growth is projected at a 3.5%–4.5% CAGR, driven by two structural demographic forces: (1) expanding middle-class purchasing power and urban hygiene adoption across emerging markets (Latin America, Southeast Asia, India), and (2) premiumization in developed markets where aging demographics and health-conscious consumers demand specialized dermaceutical skincare, adult incontinence solutions, and active health remedies.")
 
-    tbl_pool = doc.add_table(rows=5, cols=5)
-    tbl_pool_widths = [Inches(1.5), Inches(1.3), Inches(1.0), Inches(1.0), Inches(2.1)]
-    tbl_pool_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2("2.2 Value Chain Profit Pool Deconstruct: Valleys vs. Mountains")
+    add_p(
+        "The FMCG value chain exhibits extreme disparity between gross top-line revenue distribution and operating profit capture. As mapped below, commoditized nodes suffer from severe price competition, while branded formulation and category orchestration nodes capture the overwhelming share of economic profits:")
 
-    pool_rows = [
-        ["Segment", "Key Participants", "Typ. Gross Margin", "Typ. Net Margin", "Economic Moat Characteristics"],
-        ["Upstream Petrochemicals", "Textile & polymer suppliers", "15% - 20%", "4% - 8%", "Commoditized; cyclical price exposure"],
-        ["Tier-1 Scale ODMs", "Huali, Feng Tay, Yue Yuen", "24% - 27%", "13% - 16%", "High Moat; customized tooling, client lock-in, ROIC >20%"],
-        ["Tier-2/3 Subcontractors", "Low-end vulcanized makers", "10% - 15%", "2% - 5%", "Low Moat; lack technical R&D; margin compression"],
-        ["Downstream Brand Owners", "Nike, Deckers, On, Adidas", "45% - 55%", "8% - 15%", "Brand Equity; absorbs marketing and inventory risks"]
+    # Table 2: Value Chain Profit Pool
+    vc_table = doc.add_table(rows=5, cols=5)
+    vc_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    vc_table.autofit = False
+
+    vc_headers = ["Value Chain Node", "Revenue Concentration", "Profit Pool Share", "Operating Margin Profile",
+                  "Control Point Defensibility & Moat"]
+    for j, h in enumerate(vc_headers):
+        vc_table.cell(0, j).paragraphs[0].text = h
+
+    vc_rows = [
+        ["Upstream Raw Materials (Pulp, Resins, Surfactants)", "High Volume ($250B+)", "Low (~8%)",
+         "6.0% – 9.0% (Valley)", "Commodity pricing; intense cyclical capacity competition; zero customer lock-in."],
+        ["Contract Packaging & Third-Party Formulation", "Moderate ($100B+)", "Low (~5%)", "5.0% – 8.0% (Valley)",
+         "Asset-heavy contract manufacturers; low switching costs; price-taker dynamics."],
+        ["Branded Formulation & Brand Orchestration (P&G)", "High ($350B+)", "Dominant (~62%)",
+         "20.0% – 28.5% (Mountain)",
+         "Proprietary chemical IP; massive advertising scale; high brand equity & pricing power."],
+        ["Retail Intermediaries (Mass, Grocery, E-Commerce)", "Massive ($1.15T)", "Moderate (~25%)",
+         "3.0% – 6.0% (Valley)",
+         "Physical real estate / logistics scale; razor-thin margins; dependent on anchor brands."]
     ]
-    for r_idx, row in enumerate(tbl_pool.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = pool_rows[r_idx][c_idx]
-    format_table(tbl_pool, tbl_pool_widths, tbl_pool_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(vc_rows):
+        for j, val in enumerate(row_data):
+            vc_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "2.3 Peer Positioning Matrix (Competitive Landscape)")
+    format_table(vc_table, [1.6, 1.1, 1.0, 1.3, 1.9],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    tbl_peer = doc.add_table(rows=6, cols=5)
-    tbl_peer_widths = [Inches(1.2), Inches(1.1), Inches(1.0), Inches(1.5), Inches(2.1)]
-    tbl_peer_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_p("", space_after=3)
+    add_h2("2.3 Peer Benchmarking Matrix")
+    add_p(
+        "P&G maintains superior profitability, return on capital, and pricing discipline compared to its global consumer staples peer group:")
+
+    # Table 3: Peer Benchmarking
+    peer_table = doc.add_table(rows=5, cols=6)
+    peer_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    peer_table.autofit = False
+
+    peer_headers = ["Company (Ticker)", "Global Market Share Position", "Customer Dependency", "Gross Margin (%)",
+                    "Operating Margin (%)", "5Y Avg ROIC (%)"]
+    for j, h in enumerate(peer_headers):
+        peer_table.cell(0, j).paragraphs[0].text = h
 
     peer_rows = [
-        ["Company", "Ticker", "Global Share", "Core Anchor Clients", "Competitive Differentiation"],
-        ["Huali Industrial", "300979.SZ", "11% - 14%", "Nike, HOKA, On, Puma", "Industry-leading net margins (13-16%), superior cost agility"],
-        ["Yue Yuen Group", "0551.HK", "15% - 18%", "Nike, Adidas, Asics", "Largest scale, but burdened by Pou Sheng retail operations"],
-        ["Feng Tay", "9910.TW", "9% - 11%", "Nike (>80% of revenue)", "Industry benchmark R&D; high customer concentration risk"],
-        ["Stella International", "1836.HK", "3% - 5%", "Luxury / Fashion athletic", "High ASPs; lower volume scalability vs. pure-play athletic"],
-        ["Lai Yih Group", "6890.TW", "4% - 6%", "Adidas, HOKA, Converse", "Early Indonesia mover; fast ramp, but smaller total capacity"]
+        ["Procter & Gamble (PG)", "#1 in Shave, Fabric, Diapers", "16% Top Customer (Walmart)", "50.2%", "22.7%",
+         "20.5% (Best-in-Class)"],
+        ["Unilever PLC (UL)", "#1 in Deodorants, Skin Cleansing", "~8% Top Customer", "43.5%", "16.8%",
+         "15.8% (Regional Drag)"],
+        ["Colgate-Palmolive (CL)", "#1 in Oral Care (Toothpaste)", "~11% Top Customer", "59.5%", "21.0%",
+         "23.2% (High Margin)"],
+        ["Kimberly-Clark (KMB)", "#2 in Baby Diapers, Tissue", "~14% Top Customer", "35.8%", "14.2%",
+         "14.5% (Pulp Vulnerable)"]
     ]
-    for r_idx, row in enumerate(tbl_peer.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = peer_rows[r_idx][c_idx]
-    format_table(tbl_peer, tbl_peer_widths, tbl_peer_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(peer_rows):
+        for j, val in enumerate(row_data):
+            peer_table.cell(i + 1, j).paragraphs[0].text = val
 
-    # ==========================================
-    # MODULE 3: CORPORATE EVOLUTION & GOVERNANCE
-    # ==========================================
-    add_h1(doc, "3. Corporate Evolution, Governance & Shareholder Alignment")
+    format_table(peer_table, [1.6, 1.5, 1.2, 0.9, 0.9, 0.8],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT])
 
-    add_h2(doc, "3.1 Chronological Development & Strategic Milestones")
-    add_p(doc,
-          "Phase 1: Inception and DNA Building (1980s-2004): Founder Chang Tsung-yuan established footwear manufacturing roots in Taiwan before relocating operations to Guangdong, China. In September 2004, Zhongshan Huali was incorporated, guided by rigorous lean-manufacturing controls.")
-    add_p(doc,
-          "Phase 2: Aggressive Vietnam Scaling & Tier-1 Onboarding (2005-2017): Anticipating the exhaustion of China's low-cost demographic dividend, Huali strategically shifted greenfield capacity to Northern Vietnam (Thanh Hoa, Ninh Binh). This enabled the group to secure major tier-1 supplier accreditations for Converse, Vans, and Puma.")
-    add_p(doc,
-          "Phase 3: Restructuring, A-Share IPO & Multi-Hub Footprint (2018-Present): Following corporate restructuring, Huali listed on the Shenzhen ChiNext board in April 2021, raising Rmb 3.9bn. Management preserved zero bank debt through the 2022-2023 industry destocking cycle while diversifying production hubs into Indonesia and Sichuan, successfully securing Adidas and On Running contracts.")
+    # --------------------------------------------------------------------------
+    # MODULE 3: CORPORATE EVOLUTION, GOVERNANCE & CAPITAL ALLOCATION
+    # --------------------------------------------------------------------------
+    add_h1("3. Corporate Evolution, Governance & Capital Allocation Track Record")
 
-    add_h2(doc, "3.2 Shareholding Structure & Alignment Audit")
+    add_h2("3.1 Chronological Historical Audit & Corporate DNA")
+    add_p(
+        "Founded in Cincinnati, Ohio in 1837 by candlemaker William Procter and soapmaker James Gamble, P&G's cultural DNA was built on chemical innovation, rigorous market research, and branded consumer communication. In 1879, the launch of Ivory Soap demonstrated the power of standardized purity and national advertising. In 1931, advertising executive Neil McElroy established P&G's iconic 'brand management system,' institutionalizing internal brand competition and operational decentralization.")
+    add_p(
+        "Throughout the post-WWII era, P&G invented core household categories: Tide in 1946 (first synthetic heavy-duty detergent), Crest in 1955 (first ADA-recognized fluoridated dentifrice), and Pampers in 1961 (mass-market disposable diapers). In 2005, P&G acquired The Gillette Company for $57 billion, securing global dominance in male and female wet shaving.")
+    add_p(
+        "Between 2014 and 2017, recognizing conglomerate bloat and declining capital efficiency, P&G executed a transformative restructuring, divesting over 100 non-core brands (including the $12.5 billion Coty beauty transaction) to refocus exclusively on 10 high-margin, daily-use product categories. Under CEOs David Taylor (2015–2021) and Jon Moeller (2021–2026), P&G decentralized management into five SBUs, accelerating organic sales growth and operating margins. On July 29, 2026, P&G announced that long-time COO Shailesh G. Jejurikar would succeed Jon Moeller as Chairman and CEO effective August 1, 2026, ensuring seamless operational continuity.")
 
-    tbl_gov = doc.add_table(rows=4, cols=4)
-    tbl_gov_widths = [Inches(2.2), Inches(1.5), Inches(1.1), Inches(2.1)]
-    tbl_gov_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2("3.2 Ownership Structure & Governance Architecture")
+    add_p(
+        "P&G is 100% publicly held with a single-class common share capital structure listed on the NYSE. Institutional ownership stands at ~65%–70%, led by major index asset managers:")
 
-    gov_rows = [
-        ["Shareholder Entity", "Type", "Ownership (%)", "Governance & Control Summary"],
-        ["Hong Kong Junyao Co., Ltd.", "Offshore Corporate (Parent)", "84.85%", "100% owned by the Chang family holding vehicle"],
-        ["Zhongshan Hongting Investment", "Domestic Management ESOP", "2.63%", "Key management equity participation vehicle"],
-        ["A-Share Public Float", "Public Institutional / Retail", "12.52%", "Institutional liquidity float"]
+    # Table 4: Ownership Structure
+    own_table = doc.add_table(rows=5, cols=4)
+    own_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    own_table.autofit = False
+
+    own_headers = ["Institutional Shareholder / Insider", "Share Count (M)", "Ownership Stake (%)",
+                   "Investment Mandate / Alignment"]
+    for j, h in enumerate(own_headers):
+        own_table.cell(0, j).paragraphs[0].text = h
+
+    own_rows = [
+        ["The Vanguard Group, Inc.", "218.5 M", "9.40%", "Passive Index / Long-Term Institutional Fiduciary"],
+        ["BlackRock, Inc. (Institutional)", "167.3 M", "7.20%", "Passive Index / Quantitative Institutional Core"],
+        ["State Street Corporation", "104.6 M", "4.50%", "Institutional Custody & Asset Management"],
+        ["Executive Officers & Directors (Aggregate)", "12.8 M", "0.55%",
+         "Executive Stock Guidelines (CEO mandated 8x base salary)"]
     ]
-    for r_idx, row in enumerate(tbl_gov.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = gov_rows[r_idx][c_idx]
-    format_table(tbl_gov, tbl_gov_widths, tbl_gov_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-    add_p(doc,
-          "Governance Assessment: The Chang family holds ~87.48% aggregate voting control with zero founder share pledges. Management maintains a disciplined shareholder distribution policy, returning ~70% of annual net income via dividends (generating a 5.5%-6.5% dividend yield), aligning controlling and minority interests.")
+    for i, row_data in enumerate(own_rows):
+        for j, val in enumerate(row_data):
+            own_table.cell(i + 1, j).paragraphs[0].text = val
 
-    # ==========================================
-    # MODULE 4: BALANCE SHEET FORTITUDE & LEVERAGE
-    # ==========================================
-    add_h1(doc, "4. Balance Sheet Fortitude, Solvency Audit & DuPont Analysis")
+    format_table(own_table, [2.2, 1.1, 1.2, 2.4],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "4.1 Comprehensive Solvency Ledger")
-    add_p(doc, "Auditing Huali's balance sheet under total debt obligations (including capitalized IFRS 16 / ASC 842 leases):")
+    add_p("", space_after=3)
+    add_h2("3.3 Capital Allocation Track Record")
+    add_p(
+        "P&G's capital allocation framework is highly disciplined, prioritizing: (1) organic capital expenditures at 4.0%–5.0% of net sales, (2) consistent dividend payments (increased for 70 consecutive years since 1956; paid for 136 consecutive years), and (3) programmatic share repurchases ($5.0B in FY2026). Over the past three fiscal years, P&G has returned over $46 billion of cash to shareowners. Large-scale dilutive M&A has been strictly curtailed in favor of bolt-on capability acquisitions, preserving high ROIC.")
 
-    tbl_debt = doc.add_table(rows=8, cols=4)
-    tbl_debt_widths = [Inches(2.7), Inches(1.3), Inches(1.3), Inches(1.6)]
-    tbl_debt_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    # --------------------------------------------------------------------------
+    # MODULE 4: BALANCE SHEET FORTITUDE, SOLVENCY & DUPONT PRODUCTIVITY
+    # --------------------------------------------------------------------------
+    add_h1("4. Balance Sheet Fortitude, Solvency & DuPont Productivity")
 
-    debt_rows = [
-        ["Capital Structure & Liquidity Ledger (Rmb Bn)", "FY2023", "FY2024", "FY2025"],
-        ["Short-Term Debt & Current Portion of L-T Debt", "0.41", "0.52", "0.56"],
-        ["Long-Term Debt & Bonds Payable", "0.00", "0.00", "0.00"],
-        ["Capitalized Operating Leases (IFRS 16)", "0.21", "0.27", "0.29"],
-        ["Comprehensive Total Debt", "0.62", "0.79", "0.85"],
-        ["(-) Cash, Cash Equivalents & Liquid Investments", "6.43", "8.14", "7.85"],
-        ["Net Debt / (Net Cash Position)", "(5.81)", "(7.36)", "(7.00)"],
-        ["Total Equity Attributable to Shareholders", "14.49", "16.43", "17.25"]
+    add_h2("4.1 Comprehensive Financial Leverage Ledger")
+    add_p(
+        "To eliminate artificial credit distortion, total debt is computed using the comprehensive credit standard: Short-Term Debt + Long-Term Debt + Capitalized Operating Leases (ASC 842 / IFRS 16).")
+
+    # Table 5: Solvency Ledger
+    solv_table = doc.add_table(rows=8, cols=5)
+    solv_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    solv_table.autofit = False
+
+    solv_headers = ["Balance Sheet Metric (USD Millions)", "FY2026", "FY2025", "FY2024",
+                    "Credit Trend & Audit Diagnosis"]
+    for j, h in enumerate(solv_headers):
+        solv_table.cell(0, j).paragraphs[0].text = h
+
+    solv_rows = [
+        ["Short-Term Debt & Current Portion", "$11,296", "$10,500", "$9,850",
+         "Active commercial paper & maturing bond tranches"],
+        ["Long-Term Debt (Notes & Bonds)", "$24,800", "$23,750", "$23,200",
+         "Fixed-rate institutional debt ladders (USD & EUR)"],
+        ["Capitalized Operating Lease Liabilities", "$1,150", "$1,150", "$1,150",
+         "Right-of-Use warehouse & logistics obligations"],
+        ["Total Comprehensive Financial Debt", "$37,246", "$35,400", "$34,200",
+         "Controlled expansion (+4.4% CAGR; Aa3/AA- rated)"],
+        ["(-) Cash & Cash Equivalents", "$9,942", "$9,556", "$8,750", "Strong operational cash buffer"],
+        ["(=) Net Financial Debt", "$27,304", "$25,844", "$25,450", "Extremely stable net leverage posture"],
+        ["Total Shareholder Equity", "$50,500", "$48,500", "$47,000", "Equity base net of multi-billion share buybacks"]
     ]
-    for r_idx, row in enumerate(tbl_debt.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = debt_rows[r_idx][c_idx]
-    format_table(tbl_debt, tbl_debt_widths, tbl_debt_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(solv_rows):
+        for j, val in enumerate(row_data):
+            solv_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "4.2 Credit Horizon & Solvency Coverage")
+    format_table(solv_table, [2.3, 1.0, 1.0, 1.0, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    tbl_horizon = doc.add_table(rows=4, cols=4)
-    tbl_horizon_widths = [Inches(2.7), Inches(1.3), Inches(1.3), Inches(1.6)]
-    tbl_horizon_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    add_p("", space_after=3)
+    add_h2("4.2 Solvency Targets & Credit Clearance Horizons")
+    add_p(
+        "The Debt Clearance Horizon (Total Debt / Operating Cash Flow) measures the number of years required to extinguish all interest-bearing debt from operational cash generation:")
 
-    horizon_rows = [
-        ["Solvency Coverage Ratios", "FY2023", "FY2024", "FY2025"],
-        ["Debt-to-Equity Ratio (Total Debt / Equity)", "4.31%", "4.78%", "4.93%"],
-        ["Operating Cash Flow (OCF, Rmb Bn)", "3.69", "4.62", "3.85"],
-        ["Debt Payoff Horizon (Total Debt / OCF, Years)", "0.17x", "0.17x", "0.22x"]
+    # Table 6: Credit Horizons
+    cred_table = doc.add_table(rows=4, cols=5)
+    cred_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cred_table.autofit = False
+
+    cred_headers = ["Leverage & Clearance Metric", "FY2026", "FY2025", "FY2024", "Risk Threshold Audit"]
+    for j, h in enumerate(cred_headers):
+        cred_table.cell(0, j).paragraphs[0].text = h
+
+    cred_rows = [
+        ["Total Debt / Shareholder Equity (D/E)", "0.74x", "0.73x", "0.73x", "Conservative (< 1.50x Threshold)"],
+        ["Operating Cash Flow (OCF Baseline)", "$19,556 M", "$17,800 M", "$16,900 M", "High-velocity cash engine"],
+        ["Debt Clearance Horizon (Total Debt / OCF)", "1.90 Yrs", "1.99 Yrs", "2.02 Yrs",
+         "SAFE (Substantially below 4.0x Warning Flag)"]
     ]
-    for r_idx, row in enumerate(tbl_horizon.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = horizon_rows[r_idx][c_idx]
-    format_table(tbl_horizon, tbl_horizon_widths, tbl_horizon_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
-    add_p(doc,
-          "Solvency Verdict: With a debt payoff horizon of 0.22 years (well below the 4.0-year distress threshold) and Rmb 7.0bn in surplus net cash, Huali's balance sheet operates with exceptional defensive strength.")
+    for i, row_data in enumerate(cred_rows):
+        for j, val in enumerate(row_data):
+            cred_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "4.3 3-Step DuPont Asset Productivity Decomposition")
+    format_table(cred_table, [2.3, 1.0, 1.0, 1.0, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    tbl_dupont = doc.add_table(rows=5, cols=5)
-    tbl_dupont_widths = [Inches(1.8), Inches(1.1), Inches(1.1), Inches(1.1), Inches(1.8)]
-    tbl_dupont_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_p("", space_after=3)
+    add_h2("4.3 The 3-Step DuPont Asset Productivity Vector")
+    add_p(
+        "Decomposing Return on Equity (ROE) confirms that P&G's 31.88% return is driven by operating margin excellence and high asset turnover, rather than artificial financial leverage:")
 
-    dupont_rows = [
-        ["DuPont Metric", "FY2023", "FY2024", "FY2025", "Operational Driver"],
-        ["(1) Net Profit Margin", "15.91%", "16.00%", "12.84%", "Product mix shifts & high-margin customer onboarding"],
-        ["(2) Asset Turnover", "1.23x", "1.21x", "1.16x", "Modular plant layout and rapid line changeover agility"],
-        ["(3) Equity Multiplier", "1.13x", "1.21x", "1.24x", "Minimal financial leverage; un-levered operational quality"],
-        ["(=) Return on Equity (ROE)", "22.09%", "23.38%", "18.59%", "High-quality, operations-driven capital compounding"]
+    # Table 7: DuPont Table
+    dup_table = doc.add_table(rows=5, cols=5)
+    dup_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    dup_table.autofit = False
+
+    dup_headers = ["DuPont Component Layer", "FY2026", "FY2025", "FY2024", "DuPont Vector Diagnostic"]
+    for j, h in enumerate(dup_headers):
+        dup_table.cell(0, j).paragraphs[0].text = h
+
+    dup_rows = [
+        ["(1) Net Profit Margin (%)", "18.51%", "19.09%", "17.70%",
+         "Operating Efficiency Core (Pricing power defense)"],
+        ["(2) Asset Turnover Ratio (x)", "0.68x", "0.67x", "0.69x", "Asset Velocity Core (High inventory turn)"],
+        ["(3) Equity Multiplier (Total Assets / Equity)", "2.54x", "2.58x", "2.60x",
+         "Moderate Financial Leverage Layer"],
+        ["(=) Return on Equity (ROE = 1 x 2 x 3)", "31.88%", "33.20%", "31.66%", "Pristine economic productivity"]
     ]
-    for r_idx, row in enumerate(tbl_dupont.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = dupont_rows[r_idx][c_idx]
-    format_table(tbl_dupont, tbl_dupont_widths, tbl_dupont_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(dup_rows):
+        for j, val in enumerate(row_data):
+            dup_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "4.4 Tangible Asset Substance Audit")
-    add_p(doc,
-          "Goodwill and Intangibles Audit: As of FY2025, Huali carries zero goodwill (0.0% of total assets). Intangibles stand at Rmb 0.58bn (2.7% of total assets), consisting entirely of long-term land-use rights in Vietnam and Indonesia. Tangible Book Value constitutes 96.6% of equity, confirming an asset base free of acquisition premiums.")
+    format_table(dup_table, [2.3, 1.0, 1.0, 1.0, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    # ==========================================
-    # MODULE 5: EARNINGS QUALITY & CASH FLOW
-    # ==========================================
-    add_h1(doc, "5. Earnings Quality, Cash Flow Velocity & Working Capital")
+    add_p("", space_after=3)
+    add_h2("4.4 Tangible Asset Substance & Impairment Audit")
+    add_p(
+        "Total Assets of $128.50 billion include $40.80B of Goodwill and $21.60B of Intangibles ($62.40B total, representing 48.56% of total assets). These balances stem largely from the 2005 Gillette acquisition. In FY2024, P&G recorded a non-cash pre-tax impairment of $1.30B ($1.0B after-tax) on the Gillette indefinite-lived intangible asset to reflect currency devaluations and razor unit volume adjustments. Deducting intangibles from equity yields a Tangible Book Value of -$11.90 billion. This negative tangible book value is standard for mature, high-ROIC consumer monopolies that continuously return excess capital through dividends and buybacks rather than retaining commoditized physical assets.")
 
-    add_h2(doc, "5.1 Owner's Earnings & True Free Cash Generation")
-    add_p(doc,
-          "Using our Owner's Earnings model (OE = Net Income + D&A - Maintenance CapEx estimated at 70% of D&A) to strip out accounting accruals:")
+    # --------------------------------------------------------------------------
+    # MODULE 5: EARNINGS QUALITY & CASH FLOW VELOCITY
+    # --------------------------------------------------------------------------
+    add_h1("5. Earnings Quality, Cash Flow Velocity & Capital Efficiency")
 
-    tbl_oe = doc.add_table(rows=6, cols=5)
-    tbl_oe_widths = [Inches(2.3), Inches(1.1), Inches(1.1), Inches(1.1), Inches(1.3)]
-    tbl_oe_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT]
+    add_h2("5.1 Owner's Earnings Reconciliation Ledger")
+    add_p(
+        "Owner's Earnings represents the true economic cash flow that can be extracted from the enterprise without impairing its competitive perimeter. In P&G's case, Maintenance CapEx is audited at 90.0% of Noncash D&A:")
+
+    # Table 8: Owner's Earnings
+    oe_table = doc.add_table(rows=6, cols=5)
+    oe_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    oe_table.autofit = False
+
+    oe_headers = ["Cash Generation Metric (USD Millions)", "FY2026", "FY2025", "FY2024", "Multi-Year Average / Trend"]
+    for j, h in enumerate(oe_headers):
+        oe_table.cell(0, j).paragraphs[0].text = h
 
     oe_rows = [
-        ["Cash Metric (Rmb Bn)", "FY2023", "FY2024", "FY2025", "3-Year Avg"],
-        ["Net Income Attributable to Parent", "3.20", "3.84", "3.21", "3.42"],
-        ["(+) Depreciation & Amortization (D&A)", "0.64", "0.74", "0.82", "0.74"],
-        ["(-) Maintenance CapEx (at 70% of D&A)", "0.45", "0.52", "0.57", "0.51"],
-        ["(=) True Owner's Earnings (OE)", "3.39", "4.06", "3.45", "3.64"],
-        ["Owner's Earnings Conversion (OE / NI)", "106.00%", "105.78%", "107.70%", "106.44%"]
+        ["Net Income (Attributable to P&G)", "$16,100", "$16,100", "$14,879", "$15,693 M (High stability)"],
+        ["(+) Depreciation & Amortization (D&A)", "$3,160", "$2,847", "$2,750", "$2,919 M (Non-cash charge)"],
+        ["(-) Maintenance CapEx (90% of D&A)", "-$2,844", "-$2,562", "-$2,475", "-$2,627 M (Defensive reinvestment)"],
+        ["(=) Owner's Earnings (OE)", "$16,416", "$16,385", "$15,154", "$15,985 M (Normalized Cash Flow)"],
+        ["Owner's Earnings Conversion Ratio (OE / NI)", "101.96%", "101.77%", "101.85%",
+         "101.86% (Pristine Cash Conversion)"]
     ]
-    for r_idx, row in enumerate(tbl_oe.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = oe_rows[r_idx][c_idx]
-    format_table(tbl_oe, tbl_oe_widths, tbl_oe_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(oe_rows):
+        for j, val in enumerate(row_data):
+            oe_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "5.2 Working Capital Cycle & Operational Velocity")
+    format_table(oe_table, [2.3, 1.0, 1.0, 1.0, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    tbl_velo = doc.add_table(rows=5, cols=5)
-    tbl_velo_widths = [Inches(2.0), Inches(1.1), Inches(1.1), Inches(1.1), Inches(1.6)]
-    tbl_velo_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_p("", space_after=3)
+    add_h2("5.2 Working Capital Velocity & Reinvestment Dynamics")
+    add_p(
+        "P&G operates with a negative Cash Conversion Cycle (-17.5 days in FY2026), meaning its supply chain operations are partially funded by suppliers via extended trade payables:")
 
-    velo_rows = [
-        ["Operating Metric", "FY2023", "FY2024", "FY2025", "Analytical Diagnostic"],
-        ["Consolidated Gross Margin", "25.59%", "26.47%", "24.80%", "5-year standard deviation of 0.83% reflects robust pricing"],
-        ["CapEx Intensity (CapEx / OCF)", "26.11%", "34.27%", "48.03%", "Indonesia expansion drove temporary CapEx inflection"],
-        ["Days Inventory Outstanding (DIO)", "58.2 Days", "56.4 Days", "58.5 Days", "Back-to-back procurement minimizes raw material holding"],
-        ["Cash Conversion Cycle (CCC)", "53.2 Days", "51.8 Days", "54.5 Days", "Sustained ~50-55 days; minimal working capital drag"]
+    # Table 9: Working Capital Velocity
+    wc_table = doc.add_table(rows=5, cols=5)
+    wc_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    wc_table.autofit = False
+
+    wc_headers = ["Operational Velocity Metric", "FY2026", "FY2025", "FY2024", "Core Forensic Diagnostic"]
+    for j, h in enumerate(wc_headers):
+        wc_table.cell(0, j).paragraphs[0].text = h
+
+    wc_rows = [
+        ["Gross Profit Margin (%)", "50.20%", "51.20%", "50.40%", "5Y Sigma: 1.67% (Exceptional Pricing Power)"],
+        ["Capital Intensity Ratio (CapEx / OCF)", "19.03%", "19.66%", "19.75%",
+         "Capital Light (< 20% OCF required for CapEx)"],
+        ["Days Sales Outstanding (DSO)", "25.8 Days", "26.1 Days", "26.5 Days",
+         "Rapid cash collection from retail partners"],
+        ["Cash Conversion Cycle (DIO + DSO - DPO)", "-17.5 Days", "-18.2 Days", "-19.0 Days",
+         "Negative CCC: [55.4 + 25.8 - 98.7 = -17.5 Days]"]
     ]
-    for r_idx, row in enumerate(tbl_velo.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = velo_rows[r_idx][c_idx]
-    format_table(tbl_velo, tbl_velo_widths, tbl_velo_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(wc_rows):
+        for j, val in enumerate(row_data):
+            wc_table.cell(i + 1, j).paragraphs[0].text = val
 
-    # ==========================================
-    # MODULE 6: STRATEGIC ECONOMIC MOAT & LONGEVITY
-    # ==========================================
-    add_h1(doc, "6. Strategic Economic Moat, Durability & Quality Scoring")
+    format_table(wc_table, [2.3, 1.0, 1.0, 1.0, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT,
+                  WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "6.1 Four-Pillar Structural Defense Audit")
+    # --------------------------------------------------------------------------
+    # MODULE 6: ECONOMIC MOAT DURABILITY & 5-PILLAR QUALITY SCORING
+    # --------------------------------------------------------------------------
+    add_h1("6. Economic Moat Durability, Anti-Fragility & 5-Pillar Quality Scoring")
 
-    tbl_moat = doc.add_table(rows=5, cols=4)
-    tbl_moat_widths = [Inches(1.8), Inches(1.0), Inches(1.4), Inches(2.7)]
-    tbl_moat_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2("6.1 5-Pillar Structural Defense Matrix")
+    add_p(
+        "To evaluate franchise longevity and moat defensibility, each structural pillar is evaluated on an objective 1 to 5 integer scale:")
+
+    # Table 10: 5-Pillar Matrix
+    moat_table = doc.add_table(rows=6, cols=4)
+    moat_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    moat_table.autofit = False
+
+    moat_headers = ["Pillar Dimension", "Score (1-5)", "Underlying Forensic Evidence", "Institutional Audit Verdict"]
+    for j, h in enumerate(moat_headers):
+        moat_table.cell(0, j).paragraphs[0].text = h
 
     moat_rows = [
-        ["Evaluation Pillar", "Score (1-5)", "Moat Rating", "Empirical Supporting Evidence"],
-        ["1. Customer Switching Costs", "4 / 5", "High Switching Friction", "Integrated R&D hubs and shared tooling; 6-9 month qualification barriers"],
-        ["2. Unit Economics & Scale", "5 / 5", "Wide Scale Advantage", ">220mn annual capacity; unmatched factory cluster efficiency in Vietnam/Indonesia"],
-        ["3. Competitive Advantage Period", "4 / 5", "10+ Year Durability", "Performance running construction cannot be fully automated; high barrier to entry"],
-        ["4. Anti-Fragility & Fortitude", "4 / 5", "High Balance Sheet Fortitude", "Rmb 7.0bn net cash reserve; counter-cyclical capex deployment across cycles"]
+        ["Pillar 1: Balance Sheet Fortitude", "3 / 5",
+         "Total Debt = $37.25B; Net Debt = $27.30B; Debt Clearance Horizon = 1.90 Yrs; Aa3/AA- credit.",
+         "Standard leverage, comfortable debt coverage."],
+        ["Pillar 2: Pricing Power & Lock-In", "4 / 5",
+         "5Y GPM Standard Deviation = 1.67%; passed multi-year inflation shocks with minimal volume churn.",
+         "High brand stickiness and category leadership."],
+        ["Pillar 3: ROIC & Reinvestment Track Record", "4 / 5",
+         "5-Year Average ROIC = 20.48% (NOPAT / Invested Capital), top decile of global consumer staples.",
+         "Substantial spread over 7.0% estimated WACC."],
+        ["Pillar 4: Owner's Cash Conversion Efficiency", "4 / 5",
+         "OCF / Net Income averages 1.15x–1.21x; negative Cash Conversion Cycle (-17.5 days).",
+         "Predictable cash realization; minimal CapEx drag."],
+        ["Pillar 5: 10-Year Moat Defense & Franchise Longevity", "4 / 5",
+         "Scale distribution across 180+ countries, $9.1B annual ad spend, dominant global market shares.",
+         "Impervious to single-competitor capital entry."]
     ]
-    for r_idx, row in enumerate(tbl_moat.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = moat_rows[r_idx][c_idx]
-    format_table(tbl_moat, tbl_moat_widths, tbl_moat_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(moat_rows):
+        for j, val in enumerate(row_data):
+            moat_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "6.2 Business Quality Scoring & Rating")
-    add_bullet(doc, "Pillar Raw Score: 4 + 5 + 4 + 4 = 17 / 20 points", "Raw Moat Score: ")
-    add_bullet(doc, "Normalized Score: (17 / 20) * 100% = 85.00% (0.8500)", "Business Quality Score: ")
-    add_bullet(doc, "GREAT ASSET (Criteria: Quality Score >= 80.0%)", "Asset Categorization: ")
+    format_table(moat_table, [1.8, 0.8, 2.7, 1.6],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "6.3 10-Year Key Structural Risk (The Kill Shot)")
-    add_p(doc,
-          "Structural Risk Vector: The primary existential risk is a coordinated tariff shock from major Western consumer markets on Southeast Asian manufacturing (e.g., elimination of GSP preferences), combined with sustained market share deterioration at anchor clients (e.g., Nike or Deckers).")
-    add_bullet(doc, "2.0 / 5.0 (Low-to-moderate; mitigated by ongoing Indonesian capacity diversification and customer broadening).",
-               "Structural Vulnerability Score: ")
+    add_p("", space_after=3)
+    add_h2("6.2 Circuit Breaker Audit & Quality Score Calculation")
+    add_bullet("Circuit Breaker Audit: ",
+               "PASSED. All five pillars scored >= 2, confirming zero structural insolvency or existential obsolescence flaws.")
+    add_bullet("5-Pillar Score Vector: ", "[P1: 3, P2: 4, P3: 4, P4: 4, P5: 4] | 5-Pillar Sum = 19 / 25.")
+    add_bullet("Quality Score Lookup: ", "Sum 19 maps directly to Quality_Score = 0.7500 (75.00%).")
+    add_bullet("Asset Categorization: ",
+               "GOOD ASSET (Score 60.0% – 79.9%). High-quality consumer monopoly with stable competitive perimeter.")
 
-    # ==========================================
-    # MODULE 7: INTRINSIC VALUATION & ACTION MATRIX
-    # ==========================================
-    add_h1(doc, "7. First-Principles Absolute Valuation & Action Price Matrix")
+    add_h2("6.3 The 10-Year Terminal Failure Vector ('The Kill Shot')")
+    add_p(
+        "The primary existential threat to P&G's business model is algorithmic retail disintermediation and automated e-commerce private-label substitution. As retail transactions shift to digital auto-replenishment ecosystems (Amazon, Walmart+), algorithms programmed to optimize retail margins could default replenishment to proprietary private-label detergents, diapers, and paper goods. If P&G's brand equity fails to prompt consumers to explicitly override private-label defaults, its traditional physical end-cap shelf dominance will erode, triggering structural pricing power compression.")
 
-    add_h2(doc, "7.1 Margin-of-Safety Penalty Audit")
-    add_p(doc, "To ensure valuation conservatism, we link the required discount rate directly to the Quality Score (85.00%):")
-    add_bullet(doc, "20.0% maximum discount rate penalty cap", "Max MoS Penalty Cap: ")
-    add_bullet(doc, "(1 - 0.8500) * 20.0% = 3.00% (0.0300) upward hurdle adjustment", "Calculated MoS Penalty: ")
+    # --------------------------------------------------------------------------
+    # MODULE 7: ABSOLUTE INTRINSIC VALUATION
+    # --------------------------------------------------------------------------
+    add_h1("7. Absolute Intrinsic Valuation (The Enduring 'Private Owner' Engine)")
 
-    add_h2(doc, "7.2 Valuation Model Parameters")
+    add_h2("7.1 Valuation Architecture & ROIC-Tiered Hurdle Mechanics")
+    add_p(
+        "The valuation model evaluates P&G as an enduring private enterprise whose value equals the present capitalized value of its future Owner's Earnings plus net liquid assets:")
+    add_bullet("ROIC Tier Matrix: ",
+               "With a 5-Year Average ROIC of 20.48% (>= 20.0%), P&G qualifies for Tier 1: Terminal EV/OE Multiple of 13.33x (Terminal Yield Hurdle Y_target = 7.50% / 0.0750).")
+    add_bullet("Sustainable Growth Rate (g): ",
+               "P&G is non-cyclical (Is_Cyclical_Asset = false) and exceeds the 8.0% ROIC floor. Sustainable Owner's Earnings growth rate g is established at 4.00% (0.0400), matching long-term staples volume plus pricing growth.")
+    add_bullet("Margin of Safety (MoS) Formula: ",
+               "Total_MoS = 0.15 + (0.25 * (1 - 0.7500)) = 0.15 + 0.0625 = 0.2125 (21.25%).")
 
-    tbl_inp = doc.add_table(rows=7, cols=4)
-    tbl_inp_widths = [Inches(2.3), Inches(1.2), Inches(1.5), Inches(1.9)]
-    tbl_inp_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT]
+    add_h2("7.2 Valuation Mechanics & Bridges")
+    add_bullet("Baseline Owner's Earnings per Share (OE_0): ", "$15,916.46M / 2,324.433M shares = $6.8475 per share.")
+    add_bullet("Projected Year-3 OE per Share (OE_3): ", "OE_3 = $6.8475 * (1 + 0.0400)^3 = $7.7025 per share.")
+    add_bullet("Model Enterprise Value per Share (EV_3_Model): ", "EV_3_Model = $7.7025 / 0.0750 = $102.70 per share.")
+    add_bullet("Net Cash / Debt per Share: ", "Net Financial Debt = -$27,304M / 2,324.433M shares = -$11.75 per share.")
+    add_bullet("Fundamental Intrinsic Value: ", "Fundamental_Value = $102.70 - $11.75 = $90.95 per share.")
+    add_bullet("Initial Entry Target (Buy Level): ", "Initial_Entry_Level = $90.95 * (1 - 0.2125) = $71.63 per share.")
 
-    inp_rows = [
-        ["Model Input Parameter", "Value", "Unit / Metric", "Source & Modeling Logic"],
-        ["Baseline Owner's Earnings (OE_0)", "3,073.47", "Rmb Million", "FY2025 cash flow from operations adjusted for maintenance capex"],
-        ["Diluted Shares Outstanding", "1,167.00", "Million Shares", "Current total diluted share capital"],
-        ["Baseline OE Per Share", "2.6337", "Rmb / Share", "Rmb 3,073.47mn / 1,167.00mn shares"],
-        ["Net Cash Per Share (Support Floor)", "6.00", "Rmb / Share", "Rmb ~7.00bn net cash / 1,167mn shares; liquid defensive buffer"],
-        ["Sustainable Growth Rate (g)", "5.00%", "Percentage (0.0500)", "Conservative 3-year CAGR ceiling for cyclical ODM"],
-        ["Target Terminal Exit Yield (Y_target)", "7.50%", "Percentage (0.0750)", "Corresponds to a 13.33x EV/OE multiple for a Tier-1 high-ROIC compounder"]
+    add_h2("7.3 Market-Implied Reverse Valuation (Diagnostic Snapshot)")
+    add_bullet("Market-Implied Enterprise Value per Share: ",
+               "$144.60 Current Price - (-$11.75 Net Cash) = $156.35 per share.")
+    add_bullet("Market-Implied Terminal Yield (Y_implied): ",
+               "$7.7025 / $156.35 = 4.93% (Market-Implied Multiple: 20.30x EV/OE).")
+    add_bullet("Valuation Diagnostic: ",
+               "The market is currently pricing P&G at a 4.93% terminal OE yield (20.30x EV/OE), reflecting a massive flight-to-safety duration premium compared to our private-owner hurdle of 7.50% (13.33x EV/OE).")
+
+    add_h2("7.4 Enduring Valuation Summary Table")
+
+    # Table 11: Valuation Summary
+    val_table = doc.add_table(rows=10, cols=3)
+    val_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    val_table.autofit = False
+
+    val_headers = ["Valuation Metric & Parameter Layer", "Model Value / Target", "Audit Commentary & Formulation"]
+    for j, h in enumerate(val_headers):
+        val_table.cell(0, j).paragraphs[0].text = h
+
+    val_rows = [
+        ["Normalized Baseline OE Per Share (OE_0)", "$6.85 USD", "FY2026 Normalized OE ($15.92B) / 2,324.43M shares"],
+        ["Sustainable Growth Rate (g)", "4.00%", "Mid-single-digit organic volume + pricing compounding"],
+        ["Projected Year-3 OE Per Share (OE_3)", "$7.70 USD", "OE_3 = OE_0 * (1 + 0.0400)^3"],
+        ["Target Terminal Yield Hurdle (Y_target)", "7.50% (13.33x EV/OE)",
+         "Tier 1 ROIC Hurdle (5Y Avg ROIC 20.48% >= 20.0%)"],
+        ["Net Cash / Debt Adjustment Per Share", "-$11.75 USD",
+         "Total Debt $37.25B minus Cash $9.94B divided by shares"],
+        ["Fundamental Intrinsic Value", "$90.95 USD", "EV_3 ($102.70) + Net Debt per share (-$11.75)"],
+        ["Applied Margin of Safety (Total MoS)", "21.25%", "Base MoS (15.0%) + Quality Penalty (6.25%)"],
+        ["Initial Entry Target (Buy Level)", "$71.63 USD", "Fundamental Value ($90.95) * (1 - 0.2125)"],
+        ["Current Market Price (Snapshot)", "$144.60 USD", "Market-Implied Yield: 4.93% (20.30x EV/OE)"]
     ]
-    for r_idx, row in enumerate(tbl_inp.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = inp_rows[r_idx][c_idx]
-    format_table(tbl_inp, tbl_inp_widths, tbl_inp_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    for i, row_data in enumerate(val_rows):
+        for j, val in enumerate(row_data):
+            val_table.cell(i + 1, j).paragraphs[0].text = val
 
-    add_h2(doc, "7.3 3-Year Value Bridge Mechanics")
-    add_p(doc, "Applying our first-principles valuation bridge over a 3-year holding horizon (n = 3):")
-    add_bullet(doc, "OE_3 = OE_0 * (1 + g)^3 = Rmb 2.6337 * (1 + 0.05)^3 = Rmb 3.0488 / share", "Year 3 Owner's Earnings: ")
-    add_bullet(doc, "EV_3 = OE_3 / Y_target = Rmb 3.0488 / 0.075 = Rmb 40.65 / share (13.33x EV/OE)", "Year 3 Enterprise Value: ")
-    add_bullet(doc, "Equity Value_3 = EV_3 + Net Cash = Rmb 40.65 + Rmb 6.00 = Rmb 46.65 / share", "Year 3 Intrinsic Equity Value: ")
-    add_p(doc,
-          "Core Valuation Bridge Equation: (Year 3 OE Rmb 3.0488 / 7.50% Exit Hurdle) + Rmb 6.00 Net Cash = Rmb 46.65/share 3-Year Forward Target Value.")
+    format_table(val_table, [2.5, 1.5, 2.9],
+                 [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT])
 
-    add_h2(doc, "7.4 Action Target Price Matrix")
-    add_p(doc,
-          "Action entry tiers are derived by discounting the Rmb 46.65 Year-3 intrinsic equity value at [Base Hurdle + 3.00% MoS Penalty]: Target Entry Price = 46.65 / (1 + Adjusted Hurdle)^3.")
+    add_p("", space_after=3)
+    add_h2("7.5 Buy-Side Capital Allocation Verdict")
+    add_p(
+        "The Procter & Gamble Company is an exemplary business franchise exhibiting high return on capital (20.48% ROIC), superior earnings quality (101.9% OE conversion), and an Aa3/AA- balance sheet fortress. However, disciplined value investing dictates that price paid determines investment return. At the current market quotation of $144.60 per share, the market prices P&G at a rich 4.93% Owner's Earnings yield (20.30x EV/OE), representing a 59.0% premium to its Fundamental Intrinsic Value of $90.95 and a 101.9% premium to the disciplined Initial Entry Target of $71.63. The Investment Committee concludes: MAINTAIN PG ON WATCHLIST; DO NOT ALLOCATE CAPITAL AT CURRENT VALUATIONS.")
 
-    tbl_act = doc.add_table(rows=6, cols=6)
-    tbl_act_widths = [Inches(1.4), Inches(0.9), Inches(0.8), Inches(1.0), Inches(1.1), Inches(1.7)]
-    tbl_act_aligns = [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT]
-
-    act_rows = [
-        ["Action Trigger Tier", "Base Hurdle", "MoS Penalty", "Adjusted Hurdle", "Buy Limit Price", "Institutional Allocation Guidance"],
-        ["Strong Margin-of-Safety Buy", "20.0%", "+3.0%", "23.0%", "Rmb 25.07", "Deep Value Strike Zone; asymmetric upside; Aggressive Overweight"],
-        ["Standard Value Entry", "15.0%", "+3.0%", "18.0%", "Rmb 28.39", "Attractive risk-adjusted entry; Solid compounder return profile"],
-        ["Fair Value Anchor", "10.0%", "+3.0%", "13.0%", "Rmb 32.33", "Balanced risk/reward; captures underlying earnings compounding"],
-        ["Full Valuation / Trim Level", "4.0%", "+3.0%", "7.0%", "Rmb 38.08", "Expected IRR compresses below cost of capital; initiate trimming"],
-        ["Extreme Premium / Exit Level", "0.0%", "+3.0%", "3.0%", "Rmb 42.69", "Multiple overshoots fair intrinsic value; Complete divestment"]
-    ]
-    for r_idx, row in enumerate(tbl_act.rows):
-        for c_idx, cell in enumerate(row.cells):
-            cell.text = act_rows[r_idx][c_idx]
-    format_table(tbl_act, tbl_act_widths, tbl_act_aligns)
-    doc.add_paragraph().paragraph_format.space_after = Pt(6)
-
-    # 4. Save Document
+    # --------------------------------------------------------------------------
+    # SAVE DOCUMENT
+    # --------------------------------------------------------------------------
     doc.save(output_filename)
-    print(f"Institutional Research Report successfully generated and saved to: {output_filename}")
+    print(f"Document successfully created and saved to: {output_filename}")
 
 
 if __name__ == "__main__":
