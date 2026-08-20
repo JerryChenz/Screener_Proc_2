@@ -1442,18 +1442,31 @@
   {
   "ticker": "MCD",
   "company_name": "McDonald's Corporation",
-  "valuation_date": "2026-08-19",
+  "valuation_date": "2026-08-20",
   "quality_score": 0.7500,
   "asset_categorization": "Good",
-  "roic_5y_avg": 0.2050,
-  "terminal_ev_oe_multiple": 13.33,
+  "total_mos_applied": 0.2125,
   "currency": "USD",
-  "current_market_price": 266.67,
-  "price_targets": {
-    "strong_buy": 82.23,
-    "standard_entry": 92.95,
-    "standard_exit": 124.02,
-    "strong_sell": 138.74
-    }
+  "fundamental_value": 142.35,
+  "target_terminal_yield": 0.0750,
+  "market_implied_terminal_yield": 0.0475,
+  "current_market_price": 267.19,
+  "initial_entry_level": 112.10
+  },
+  {
+  "ticker": "PG",
+  "company_name": "Procter & Gamble Company",
+  "valuation_date": "2026-08-20",
+  "quality_score": 0.7500,
+  "asset_categorization": "Good",
+  "applied_roic": 0.2048,
+  "sustainable_growth_rate_g": 0.0400,
+  "total_mos_applied": 0.2125,
+  "currency": "USD",
+  "fundamental_value": 90.95,
+  "target_terminal_yield": 0.0750,
+  "market_implied_terminal_yield": 0.0493,
+  "current_market_price": 144.60,
+  "initial_entry_level": 71.63
   }
 ]
