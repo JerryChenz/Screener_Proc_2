@@ -1468,5 +1468,26 @@
   "market_implied_terminal_yield": 0.0493,
   "current_market_price": 144.60,
   "initial_entry_level": 71.63
+  },
+  {
+  "ticker": "COST",
+  "company_name": "Costco Wholesale Corporation",
+  "valuation_date": "2026-08-21",
+  "market_currency": "USD",
+  "current_market_price": 948.21,
+  "quality_score": 0.95,
+  "asset_categorization": "Great",
+  "sustainable_growth_rate_g": 0.05,
+  "target_terminal_yield": 0.075,
+  "oe_0_per_share": 17.33,
+  "oe_3_per_share": 20.06,
+  "net_cash_per_share": 11.44,
+  "fundamental_target_value_year3": 278.95,
+  "total_mos_applied": 0.1625,
+  "initial_entry_level": 233.62,
+  "allocation_verdict": "WAIT / WATCH",
+  "market_implied_terminal_yield": 0.0214,
+  "strong_buy_floor": 134.63,
+  "strong_sell_ceiling": 418.47
   }
 ]

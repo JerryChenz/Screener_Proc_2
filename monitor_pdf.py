@@ -500,15 +500,18 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
                 return f"{val:.2f}%"
             return "N/A"
 
+        currency = item.get("market_currency") or item.get("currency", "")
+        fundamental_value = item.get("fundamental_target_value_year3") or item.get("fundamental_value")
+
         row = [
             Paragraph(str(item.get("ticker", "")), td_style_bold_left),
             Paragraph(str(item.get("company_name", "")), td_style_left),
             Paragraph(q_score_str, td_style_right),
             Paragraph(str(item.get("asset_categorization", "")), td_style_left),
-            Paragraph(str(item.get("currency", "")), td_style_left),
+            Paragraph(str(currency), td_style_left),  # Fixed: directly pass currency string
             Paragraph(f"{item.get('current_market_price', 0.0):,.2f}", td_style_right),
             Paragraph(fmt_yield(item.get('market_implied_terminal_yield')), td_style_right),
-            Paragraph(fmt_target(item.get('fundamental_value')), td_style_right),
+            Paragraph(fmt_target(fundamental_value), td_style_right),  # Fixed: directly pass fundamental_value float
             Paragraph(fmt_yield(item.get('target_terminal_yield')), td_style_right),
             Paragraph(fmt_target(entry_level), td_style_right),
             Paragraph(diff_str, td_style_diff),
