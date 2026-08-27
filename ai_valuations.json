@@ -496,21 +496,25 @@
     }
   },
   {
-  "ticker": "811.HK",
+  "ticker": "0811.HK",
   "company_name": "新华文轩",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1250,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 9.40,
-  "price_targets": {
-    "strong_buy": 9.14,
-    "standard_entry": 11.53,
-    "standard_exit": 17.46,
-    "strong_sell": 19.55
-    }
+  "valuation_date": "2026-08-22",
+  "market_currency": "HKD",
+  "current_market_price": 9.23,
+  "quality_score": 0.64,
+  "asset_categorization": "Good",
+  "sustainable_growth_rate_g": 0.0,
+  "target_terminal_yield": 0.10,
+  "oe_0_per_share": 0.71,
+  "oe_3_per_share": 0.71,
+  "net_cash_per_share": 7.95,
+  "fundamental_target_value_year3": 15.09,
+  "total_mos_applied": 0.24,
+  "initial_entry_level": 11.47,
+  "allocation_verdict": "STRONG BUY / AGGRESSIVE CAPITAL ALLOCATION",
+  "market_implied_terminal_yield": 0.5564,
+  "strong_buy_floor": 9.66,
+  "strong_sell_ceiling": 18.36
   },
   {
   "ticker": "1698.HK",
