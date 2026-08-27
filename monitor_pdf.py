@@ -244,6 +244,7 @@ def apply_quality_gate(stocks: list) -> list:
 def update_market_prices_prompt(stocks: list) -> list:
     """
     Displays modal dialog and fetches market data using yfinance fast_info.
+    Updated to use 'contains' logic for asset categorization.
     """
     dialog = PriceUpdateDialog()
     dialog.mainloop()
@@ -254,10 +255,13 @@ def update_market_prices_prompt(stocks: list) -> list:
         print("User opted out of market price updates. Using static JSON prices.")
         return stocks
 
-    target_categories = {"Great"} if choice == "great" else {"Great", "Good"}
+    # Define target keywords based on choice
+    target_keywords = ["great"] if choice == "great" else ["great", "good"]
+
+    # Check if any keyword is contained in the lowercase categorization string
     to_update = [
         s for s in stocks
-        if str(s.get("asset_categorization", "")).strip().capitalize() in target_categories
+        if any(kw in str(s.get("asset_categorization", "")).strip().lower() for kw in target_keywords)
     ]
 
     if not to_update:
@@ -338,11 +342,27 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
         stock["_entry_level"] = entry_level
         stock["_diff_pct"] = diff_pct
 
+    # Helpers for Category Logic
+    def get_sort_order(category_str):
+        """Helper to determine sort priority using 'contains' logic."""
+        cat_lower = str(category_str).lower()
+        if "great" in cat_lower: return 1
+        if "good" in cat_lower: return 2
+        if "gruesome" in cat_lower: return 3
+        return 4
+
+    def get_clean_category(category_str):
+        """Helper to force category strings into strict 'Great', 'Good', or 'Gruesome'."""
+        cat_lower = str(category_str).lower()
+        if "great" in cat_lower: return "Great"
+        if "good" in cat_lower: return "Good"
+        if "gruesome" in cat_lower: return "Gruesome"
+        return str(category_str).title()  # Fallback
+
     # Step 4: Sorting (Category Order -> % Dip)
-    category_order = {"Great": 1, "Good": 2, "Gruesome": 3}
     stocks.sort(
         key=lambda x: (
-            category_order.get(x.get("asset_categorization", ""), 4),
+            get_sort_order(x.get("asset_categorization", "")),
             x["_diff_pct"]
         )
     )
@@ -446,7 +466,7 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
     story.append(header_table)
     story.append(Spacer(1, 15))
 
-    # Table Headers updated to place Impl Yield next to Market Price
+    # Table Headers
     table_data = [[
         Paragraph("Ticker", th_style_left),
         Paragraph("Company Name", th_style_left),
@@ -494,7 +514,6 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
 
         def fmt_yield(val):
             if isinstance(val, (int, float)):
-                # Handle decimals to percent (e.g. 0.075 -> 7.50%)
                 if -1.0 < val < 1.0:
                     return f"{val * 100:.2f}%"
                 return f"{val:.2f}%"
@@ -503,15 +522,18 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
         currency = item.get("market_currency") or item.get("currency", "")
         fundamental_value = item.get("fundamental_target_value_year3") or item.get("fundamental_value")
 
+        # Apply the cleaner function here before pushing it to the table row
+        clean_category = get_clean_category(item.get("asset_categorization", ""))
+
         row = [
             Paragraph(str(item.get("ticker", "")), td_style_bold_left),
             Paragraph(str(item.get("company_name", "")), td_style_left),
             Paragraph(q_score_str, td_style_right),
-            Paragraph(str(item.get("asset_categorization", "")), td_style_left),
-            Paragraph(str(currency), td_style_left),  # Fixed: directly pass currency string
+            Paragraph(clean_category, td_style_left),
+            Paragraph(str(currency), td_style_left),
             Paragraph(f"{item.get('current_market_price', 0.0):,.2f}", td_style_right),
             Paragraph(fmt_yield(item.get('market_implied_terminal_yield')), td_style_right),
-            Paragraph(fmt_target(fundamental_value), td_style_right),  # Fixed: directly pass fundamental_value float
+            Paragraph(fmt_target(fundamental_value), td_style_right),
             Paragraph(fmt_yield(item.get('target_terminal_yield')), td_style_right),
             Paragraph(fmt_target(entry_level), td_style_right),
             Paragraph(diff_str, td_style_diff),
@@ -519,7 +541,6 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
         ]
         table_data.append(row)
 
-    # Adjusted column widths to match the new order
     col_widths = [
         0.70 * inch,  # Ticker
         1.60 * inch,  # Company Name
