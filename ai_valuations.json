@@ -1,26 +1,26 @@
 [
   {
-  "ticker": "700.HK",
-  "company_name": "Tencent Holdings",
-  "valuation_date": "2026-08-11",
-  "quality_score": 1.0000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1850,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 481.40,
-  "price_targets": {
-    "strong_buy": 162.00,
-    "standard_entry": 205.97,
-    "standard_exit": 316.40,
-    "strong_sell": 355.91
+    "ticker": "700.HK",
+    "company_name": "Tencent Holdings",
+    "valuation_date": "2026-08-11",
+    "quality_score": 1.0,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.185,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 481.4,
+    "price_targets": {
+      "strong_buy": 162.0,
+      "standard_entry": 205.97,
+      "standard_exit": 316.4,
+      "strong_sell": 355.91
     }
   },
   {
     "ticker": "1999.HK",
     "company_name": "敏华控股",
     "valuation_date": "2026-08-06",
-    "quality_score": 0.8000,
+    "quality_score": 0.8,
     "asset_categorization": "Great",
     "currency": "HKD",
     "current_market_price": 3.13,
@@ -32,1476 +32,1502 @@
     }
   },
   {
-  "ticker": "772.HK",
-  "company_name": "阅文集团",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 20.44,
-  "price_targets": {
-    "strong_buy": 11.20,
-    "standard_entry": 14.09,
-    "standard_exit": 21.17,
-    "strong_sell": 23.66
-    }
-  },
-  {
-  "ticker": "941.HK",
-  "company_name": "中国移动",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.8500,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1020,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 82.40,
-  "price_targets": {
-    "strong_buy": 43.22,
-    "standard_entry": 54.64,
-    "standard_exit": 82.99,
-    "strong_sell": 93.04
-    }
-  },
-  {
-  "ticker": "2899.HK",
-  "company_name": "紫金矿业",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 17.50,
-  "price_targets": {
-    "strong_buy": 8.18,
-    "standard_entry": 10.23,
-    "standard_exit": 15.37,
-    "strong_sell": 17.18
-   }
-  },
-  {
-  "ticker": "1211.HK",
-  "company_name": "BYD Company",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1520,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 92.30,
-  "price_targets": {
-    "strong_buy": 85.33,
-    "standard_entry": 107.69,
-    "standard_exit": 162.98,
-    "strong_sell": 182.51
-    }
-  },
-  {
-  "ticker": "1810.HK",
-  "company_name": "Xiaomi Corporation",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 26.86,
-  "price_targets": {
-    "strong_buy": 7.17,
-    "standard_entry": 9.04,
-    "standard_exit": 13.63,
-    "strong_sell": 15.25
-   }
-  },
-  {
-  "ticker": "9999.HK",
-  "company_name": "NetEase, Inc.",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.85,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 203.0,
-  "price_targets": {
-    "strong_buy": 82.34,
-    "standard_entry": 104.1,
-    "standard_exit": 158.13,
-    "strong_sell": 177.27
-    }
-  },
-  {
-  "ticker": "3690.HK",
-  "company_name": "MEITUAN-W",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.85,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 92.20,
-  "price_targets": {
-    "strong_buy": 20.57,
-    "standard_entry": 26.01,
-    "standard_exit": 39.51,
-    "strong_sell": 44.29
-    }
-  },
-  {
-  "ticker": "0981.HK",
-  "company_name": "SMIC",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.6,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 65.35,
-  "price_targets": {
-    "strong_buy": 11.78,
-    "standard_entry": 14.78,
-    "standard_exit": 22.07,
-    "strong_sell": 24.61
-    }
-  },
-  {
-  "ticker": "0388.HK",
-  "company_name": "HKEX",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.9,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 410.0,
-  "price_targets": {
-    "strong_buy": 90.46,
-    "standard_entry": 114.57,
-    "standard_exit": 174.68,
-    "strong_sell": 196.05
-    }
-  },
-  {
-  "ticker": "9633.HK",
-  "company_name": "农夫山泉",
-  "valuation_date": "2026-08-06",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 43.78,
-  "price_targets": {
-    "strong_buy": 11.33,
-    "standard_entry": 14.27,
-    "standard_exit": 21.53,
-    "strong_sell": 24.08
-    }
-  },
-  {
-  "ticker": "0728.HK",
-  "company_name": "中国电信",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 4.55,
-  "price_targets": {
-    "strong_buy": 3.38,
-    "standard_entry": 4.26,
-    "standard_exit": 6.45,
-    "strong_sell": 7.22
-    }
-  },
-  {
-  "ticker": "3993.HK",
-  "company_name": "洛阳栾川钼业集团",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 18.81,
-  "price_targets": {
-    "strong_buy": 4.84,
-    "standard_entry": 6.08,
-    "standard_exit": 9.14,
-    "strong_sell": 10.22
-    }
-  },
-  {
-  "ticker": "9888.HK",
-  "company_name": "BIDU-SW",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.6500,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 107.10,
-  "price_targets": {
-    "strong_buy": 82.53,
-    "standard_entry": 103.60,
-    "standard_exit": 155.17,
-    "strong_sell": 173.23
-    }
-  },
-  {
-  "ticker": "2338.HK",
-  "company_name": "潍柴动力",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 34.34,
-  "price_targets": {
-    "strong_buy": 6.47,
-    "standard_entry": 8.16,
-    "standard_exit": 12.3,
-    "strong_sell": 13.76
-    }
-  },
-  {
-  "ticker": "1919.HK",
-  "company_name": "COSCO SHIPPING",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.6000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1850,
-  "terminal_ev_oe_multiple": 10.0,
-  "currency": "HKD",
-  "current_market_price": 15.42,
-  "price_targets": {
-    "strong_buy": 10.34,
-    "standard_entry": 12.95,
-    "standard_exit": 19.33,
-    "strong_sell": 21.56
-    }
-  },
-  {
-  "ticker": "1339.HK",
-  "company_name": "PICC Group",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1020,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 5.39,
-  "price_targets": {
-    "strong_buy": 6.05,
-    "standard_entry": 7.64,
-    "standard_exit": 11.56,
-    "strong_sell": 12.94
-    }
-  },
-  {
-  "ticker": "2020.HK",
-  "company_name": "ANTA Sports",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 74.50,
-  "price_targets": {
-    "strong_buy": 27.30,
-    "standard_entry": 34.45,
-    "standard_exit": 52.14,
-    "strong_sell": 58.39
-    }
-  },
-  {
-  "ticker": "9992.HK",
-  "company_name": "POP MART",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 157.30,
-  "price_targets": {
-    "strong_buy": 76.18,
-    "standard_entry": 96.14,
-    "standard_exit": 145.51,
-    "strong_sell": 162.95
-    }
-  },
-  {
-  "ticker": "6690.HK",
-  "company_name": "Haier Smart",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 21.06,
-  "price_targets": {
-    "strong_buy": 13.54,
-    "standard_entry": 17.06,
-    "standard_exit": 25.73,
-    "strong_sell": 28.78
-    }
-  },
-  {
-  "ticker": "762.HK",
-  "company_name": "中国联通",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0520,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 6.80,
-  "price_targets": {
-    "strong_buy": 3.17,
-    "standard_entry": 4.00,
-    "standard_exit": 6.03,
-    "strong_sell": 6.74
-    }
-  },
-  {
-  "ticker": "6031.HK",
-  "company_name": "三一重工",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.70,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 4.85,
-  "price_targets": {
-    "strong_buy": 2.66,
-    "standard_entry": 3.35,
-    "standard_exit": 5.04,
-    "strong_sell": 5.63
-    }
-  },
-  {
-  "ticker": "0788.HK",
-  "company_name": "中国铁塔",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.875,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 9.80,
-  "price_targets": {
-    "strong_buy": 7.34,
-    "standard_entry": 9.29,
-    "standard_exit": 14.14,
-    "strong_sell": 15.86
-    }
-  },
-  {
-  "ticker": "3606.HK",
-  "company_name": "福耀玻璃",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.9000,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 58.00,
-  "price_targets": {
-    "strong_buy": 28.94,
-    "standard_entry": 36.65,
-    "standard_exit": 55.88,
-    "strong_sell": 62.71
-    }
-  },
-  {
-  "ticker": "9618.HK",
-  "company_name": "JD.com",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.5000,
-  "asset_categorization": "Gruesome",
-  "currency": "HKD",
-  "current_market_price": 127.50,
-  "price_targets": {
-    "strong_buy": 6.86,
-    "standard_entry": 8.57,
-    "standard_exit": 12.71,
-    "strong_sell": 14.15
-    }
-  },
-  {
-  "ticker": "2057.HK",
-  "company_name": "中通快递",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.7750,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 186.5,
-  "price_targets": {
-    "strong_buy": 40.12,
-    "standard_entry": 50.60,
-    "standard_exit": 76.44,
-    "strong_sell": 85.55
-    }
-  },
-  {
-  "ticker": "288.HK",
-  "company_name": "万洲国际",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.775,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 5.29,
-  "price_targets": {
-    "strong_buy": 3.13,
-    "standard_entry": 3.95,
-    "standard_exit": 5.97,
-    "strong_sell": 6.68
-    }
-  },
-  {
-  "ticker": "9988.HK",
-  "company_name": "Alibaba Group",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1150,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 123.80,
-  "price_targets": {
-    "strong_buy": 36.94,
-    "standard_entry": 46.62,
-    "standard_exit": 70.56,
-    "strong_sell": 79.02
-    }
-  },
-  {
-  "ticker": "3750.HK",
-  "company_name": "宁德时代",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.8875,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 612.0,
-  "price_targets": {
-    "strong_buy": 136.41,
-    "standard_entry": 172.7,
-    "standard_exit": 263.06,
-    "strong_sell": 295.15
-    }
-  },
-  {
-  "ticker": "303.HK",
-  "company_name": "Vtech Holdings",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.7,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 52.75,
-  "price_targets": {
-    "strong_buy": 30.42,
-    "standard_entry": 38.25,
-    "standard_exit": 57.49,
-    "strong_sell": 64.25
-    }
-  },
-  {
-  "ticker": "552.HK",
-  "company_name": "中国通信服务",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0780,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 4.20,
-  "price_targets": {
-    "strong_buy": 3.00,
-    "standard_entry": 3.75,
-    "standard_exit": 5.66,
-    "strong_sell": 6.33
-    }
-  },
-  {
-  "ticker": "0811.HK",
-  "company_name": "新华文轩",
-  "valuation_date": "2026-08-22",
-  "market_currency": "HKD",
-  "current_market_price": 9.23,
-  "quality_score": 0.64,
-  "asset_categorization": "Good",
-  "sustainable_growth_rate_g": 0.0,
-  "target_terminal_yield": 0.10,
-  "oe_0_per_share": 0.71,
-  "oe_3_per_share": 0.71,
-  "net_cash_per_share": 7.95,
-  "fundamental_target_value_year3": 15.09,
-  "total_mos_applied": 0.24,
-  "initial_entry_level": 11.47,
-  "allocation_verdict": "STRONG BUY / AGGRESSIVE CAPITAL ALLOCATION",
-  "market_implied_terminal_yield": 0.5564,
-  "strong_buy_floor": 9.66,
-  "strong_sell_ceiling": 18.36
-  },
-  {
-  "ticker": "1698.HK",
-  "company_name": "TME",
-  "valuation_date": "2026-08-27",
-  "market_currency": "HKD",
-  "current_market_price": 34.30,
-  "quality_score": 0.79,
-  "asset_categorization": "Good Asset (Tier 2 - Mature High-ROIC Cash Cow)",
-  "sustainable_growth_rate_g": 0.06,
-  "target_terminal_yield": 0.10,
-  "oe_0_per_share": 2.6380,
-  "oe_3_per_share": 3.1419,
-  "net_cash_per_share": 11.3501,
-  "fundamental_target_value_year3": 42.7691,
-  "total_mos_applied": 0.2025,
-  "initial_entry_level": 34.1084,
-  "allocation_verdict": "BUY / ACCUMULATE",
-  "market_implied_terminal_yield": 0.1369,
-  "strong_buy_floor": 23.0768,
-  "strong_sell_ceiling": 49.7712
-},
-  {
-  "ticker": "6186.HK",
-  "company_name": "中国飞鹤",
-  "valuation_date": "2026-08-07",
-  "quality_score": 67.5,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 3.41,
-  "price_targets": {
-    "strong_buy": 1.84,
-    "standard_entry": 2.30,
-    "standard_exit": 3.46,
-    "strong_sell": 3.86
-    }
-  },
-  {
-  "ticker": "696.HK",
-  "company_name": "中国航信",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.9,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 8.6,
-  "price_targets": {
-    "strong_buy": 6.76,
-    "standard_entry": 8.56,
-    "standard_exit": 13.04,
-    "strong_sell": 14.64
-    }
-  },
-  {
-  "ticker": "135.HK",
-  "company_name": "昆仑能源",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.95,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 6.60,
-  "price_targets": {
-    "strong_buy": 4.60,
-    "standard_entry": 5.83,
-    "standard_exit": 8.93,
-    "strong_sell": 10.03
-    }
-  },
-  {
-  "ticker": "914.HK",
-  "company_name": "海螺水泥",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.85,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 17.96,
-  "price_targets": {
-    "strong_buy": 13.60,
-    "standard_entry": 17.19,
-    "standard_exit": 26.11,
-    "strong_sell": 29.28
-    }
-  },
-  {
-  "ticker": "151.HK",
-  "company_name": "中国旺旺",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 3.48,
-  "price_targets": {
-    "strong_buy": 1.58,
-    "standard_entry": 1.99,
-    "standard_exit": 3.00,
-    "strong_sell": 3.36
-    }
-  },
-  {
-  "ticker": "2331.HK",
-  "company_name": "Li Ning",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.785,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 14.42,
-  "price_targets": {
-    "strong_buy": 8.38,
-    "standard_entry": 10.57,
-    "standard_exit": 15.98,
-    "strong_sell": 17.89
-    }
-  },
-  {
-  "ticker": "9961.HK",
-  "company_name": "Trip.com Group",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.85,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 520.0,
-  "price_targets": {
-    "strong_buy": 280.35,
-    "standard_entry": 354.44,
-    "standard_exit": 538.41,
-    "strong_sell": 603.60
-    }
-  },
-  {
-  "ticker": "1475.HK",
-  "company_name": "Nissin Foods",
-  "valuation_date": "2026-08-07",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 6.66,
-  "price_targets": {
-    "strong_buy": 2.21,
-    "standard_entry": 2.78,
-    "standard_exit": 4.20,
-    "strong_sell": 4.69
-    }
-  },
-  {
-  "ticker": "3288.HK",
-  "company_name": "海天味业",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.85,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 31.84,
-  "price_targets": {
-    "strong_buy": 9.31,
-    "standard_entry": 11.77,
-    "standard_exit": 17.89,
-    "strong_sell": 20.05
-    }
-  },
-  {
-  "ticker": "300.HK",
-  "company_name": "美的集团",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.875,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 96.45,
-  "price_targets": {
-    "strong_buy": 36.48,
-    "standard_entry": 46.16,
-    "standard_exit": 70.25,
-    "strong_sell": 78.78
-    }
-  },
-  {
-  "ticker": "2513.HK",
-  "company_name": "智谱",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.80,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 1246.0,
-  "price_targets": {
-    "strong_buy": 290.48,
-    "standard_entry": 366.57,
-    "standard_exit": 554.82,
-    "strong_sell": 621.33
-    }
-  },
-  {
-  "ticker": "1024.HK",
-  "company_name": "快手",
-  "valuation_date": "2026-08-27",
-  "market_currency": "HKD",
-  "current_market_price": 33.70,
-  "quality_score": 0.80,
-  "asset_categorization": "Great Asset (Tier 1)",
-  "sustainable_growth_rate_g": 0.0850,
-  "target_terminal_yield": 0.1000,
-  "oe_0_per_share": 2.2185,
-  "oe_3_per_share": 2.8337,
-  "net_cash_per_share": 14.9408,
-  "fundamental_target_value_year3": 43.2776,
-  "total_mos_applied": 0.2000,
-  "initial_entry_level": 34.6221,
-  "allocation_verdict": "BUY / ACCUMULATE",
-  "market_implied_terminal_yield": 0.1511,
-  "strong_buy_floor": 23.7847,
-  "strong_sell_ceiling": 47.2638
-  },
-  {
-  "ticker": "2015.HK",
-  "company_name": "Li Auto",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 49.92,
-  "price_targets": {
-    "strong_buy": 36.97,
-    "standard_entry": 46.53,
-    "standard_exit": 70.06,
-    "strong_sell": 78.33
-    }
-  },
-  {
-  "ticker": "175.HK",
-  "company_name": "Geely Auto",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.75,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 18.30,
-  "price_targets": {
-    "strong_buy": 12.56,
-    "standard_entry": 15.82,
-    "standard_exit": 23.87,
-    "strong_sell": 26.70
-    }
-  },
-  {
-  "ticker": "9868.HK",
-  "company_name": "XPeng",
-  "valuation_date": "2026-08-08",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 46.64,
-  "price_targets": {
-    "strong_buy": 13.84,
-    "standard_entry": 17.43,
-    "standard_exit": 26.24,
-    "strong_sell": 29.33
-    }
-  },
-  {
-  "ticker": "0763.HK",
-  "company_name": "中兴通讯",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 19.80,
-  "price_targets": {
-    "strong_buy": 11.04,
-    "standard_entry": 13.88,
-    "standard_exit": 20.87,
-    "strong_sell": 23.32
-    }
-  },
-  {
-  "ticker": "1133.HK",
-  "company_name": "哈尔滨电气",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.70,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 17.50,
-  "price_targets": {
-    "strong_buy": 9.43,
-    "standard_entry": 11.86,
-    "standard_exit": 17.82,
-    "strong_sell": 19.92
-    }
-  },
-  {
-  "ticker": "1888.HK",
-  "company_name": "建滔積層板",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.80,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 34.52,
-  "price_targets": {
-    "strong_buy": 3.99,
-    "standard_entry": 5.03,
-    "standard_exit": 7.61,
-    "strong_sell": 8.53
-    }
-  },
-  {
-  "ticker": "9987.HK",
-  "company_name": "Yum China",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.80,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 375.00,
-  "price_targets": {
-    "strong_buy": 87.39,
-    "standard_entry": 110.28,
-    "standard_exit": 166.92,
-    "strong_sell": 186.93
-    }
-  },
-  {
-  "ticker": "1044.hk",
-  "company_name": "恒安國際",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.7,
-  "asset_categorization": "Good",
-  "currency": "HKD",
-  "current_market_price": 24.2,
-  "price_targets": {
-    "strong_buy": 13.44,
-    "standard_entry": 16.9,
-    "standard_exit": 25.4,
-    "strong_sell": 28.38
-    }
-  },
-  {
-  "ticker": "1880.HK",
-  "company_name": "CTG DUTY-FREE",
-  "valuation_date": "2026-08-10",
-  "quality_score": 0.8500,
-  "asset_categorization": "Great",
-  "currency": "HKD",
-  "current_market_price": 51.45,
-  "price_targets": {
-    "strong_buy": 18.81,
-    "standard_entry": 23.77,
-    "standard_exit": 36.11,
-    "strong_sell": 40.49
-    }
-  },
-  {
-  "ticker": "1929.HK",
-  "company_name": "CHOW TAI FOOK",
-  "valuation_date": "2026-08-11",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1850,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 12.31,
-  "price_targets": {
-    "strong_buy": 5.26,
-    "standard_entry": 6.63,
-    "standard_exit": 10.00,
-    "strong_sell": 11.18
-    }
-  },
-  {
-  "ticker": "1361.HK",
-  "company_name": "361度",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1350,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 4.85,
-  "price_targets": {
-    "strong_buy": 4.17,
-    "standard_entry": 4.71,
-    "standard_exit": 6.30,
-    "strong_sell": 7.06
-    }
-  },
-  {
-  "ticker": "2155.HK",
-  "company_name": "森松國際",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7750,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1750,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 5.78,
-  "price_targets": {
-    "strong_buy": 4.81,
-    "standard_entry": 5.45,
-    "standard_exit": 7.30,
-    "strong_sell": 8.18
-    }
-  },
-  {
-  "ticker": "0855.HK",
-  "company_name": "中国水务",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.6750,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1050,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 4.56,
-  "price_targets": {
-    "strong_buy": 1.49,
-    "standard_entry": 1.68,
-    "standard_exit": 2.24,
-    "strong_sell": 2.51
-    }
-  },
-  {
-  "ticker": "6110.HK",
-  "company_name": "滔搏",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.5000,
-  "asset_categorization": "Gruesome",
-  "roic_5y_avg": 0.1850,
-  "terminal_ev_oe_multiple": 15.00,
-  "currency": "HKD",
-  "current_market_price": 1.26,
-  "price_targets": {
-    "strong_buy": 0.66,
-    "standard_entry": 0.74,
-    "standard_exit": 0.98,
-    "strong_sell": 1.09
-    }
-  },
-  {
-  "ticker": "0636.HK",
-  "company_name": "KLN",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1050,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 5.85,
-  "price_targets": {
-    "strong_buy": 5.37,
-    "standard_entry": 6.06,
-    "standard_exit": 8.08,
-    "strong_sell": 9.02
-    }
-  },
-  {
-  "ticker": "3813.HK",
-  "company_name": "寶勝國際",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.5000,
-  "asset_categorization": "Gruesome",
-  "roic_5y_avg": 0.0650,
-  "terminal_ev_oe_multiple": 15.00,
-  "currency": "HKD",
-  "current_market_price": 0.380,
-  "price_targets": {
-    "strong_buy": 0.568,
-    "standard_entry": 0.640,
-    "standard_exit": 0.849,
-    "strong_sell": 0.948
-    }
-  },
-  {
-  "ticker": "710.HK",
-  "company_name": "京東方精電",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1180,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 3.92,
-  "price_targets": {
-    "strong_buy": 4.86,
-    "standard_entry": 5.49,
-    "standard_exit": 7.32,
-    "strong_sell": 8.19
-    }
-  },
-  {
-  "ticker": "0179.HK",
-  "company_name": "JOHNSON ELEC H",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1020,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 15.66,
-  "price_targets": {
-    "strong_buy": 13.33,
-    "standard_entry": 15.07,
-    "standard_exit": 20.11,
-    "strong_sell": 22.49
-    }
-  },
-  {
-  "ticker": "1368.HK",
-  "company_name": "特步國際",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1300,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 3.78,
-  "price_targets": {
-    "strong_buy": 3.47,
-    "standard_entry": 3.92,
-    "standard_exit": 5.23,
-    "strong_sell": 5.84
-    }
-  },
-  {
-  "ticker": "1809.HK",
-  "company_name": "浦林成山",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1520,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 7.50,
-  "price_targets": {
-    "strong_buy": 7.94,
-    "standard_entry": 8.97,
-    "standard_exit": 11.94,
-    "strong_sell": 13.34
-    }
-  },
-  {
-  "ticker": "1186.HK",
-  "company_name": "CHINA RAIL CONS",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.6500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0420,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 4.61,
-  "price_targets": {
-    "strong_buy": 2.62,
-    "standard_entry": 2.96,
-    "standard_exit": 3.93,
-    "strong_sell": 4.38
-    }
-  },
-  {
-  "ticker": "2360.HK",
-  "company_name": "優品360",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.6000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.2250,
-  "terminal_ev_oe_multiple": 13.33,
-  "currency": "HKD",
-  "current_market_price": 1.62,
-  "price_targets": {
-    "strong_buy": 1.38,
-    "standard_entry": 1.55,
-    "standard_exit": 2.04,
-    "strong_sell": 2.27
-    }
-  },
-  {
-  "ticker": "0315.HK",
-  "company_name": "SMARTONE TELE",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1050,
-  "terminal_ev_oe_multiple": 10.0,
-  "currency": "HKD",
-  "current_market_price": 4.83,
-  "price_targets": {
-    "strong_buy": 3.98,
-    "standard_entry": 4.5,
-    "standard_exit": 5.99,
-    "strong_sell": 6.7
-    }
-  },
-  {
-  "ticker": "6069.HK",
-  "company_name": "盛業",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1350,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 7.01,
-  "price_targets": {
-    "strong_buy": 3.08,
-    "standard_entry": 3.48,
-    "standard_exit": 4.65,
-    "strong_sell": 5.20
-    }
-  },
-  {
-  "ticker": "0411.HK",
-  "company_name": "LAM SOON (HK)",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1120,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 11.30,
-  "price_targets": {
-    "strong_buy": 10.75,
-    "standard_entry": 12.14,
-    "standard_exit": 16.15,
-    "strong_sell": 18.05
-    }
-  },
-  {
-  "ticker": "0008.HK",
-  "company_name": "PCCW",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.6250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0720,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 5.63,
-  "price_targets": {
-    "strong_buy": 1.37,
-    "standard_entry": 1.54,
-    "standard_exit": 2.04,
-    "strong_sell": 2.28
-    }
-  },
-  {
-  "ticker": "6862.HK",
-  "company_name": "海底撈",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.8500,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.2250,
-  "terminal_ev_oe_multiple": 13.33,
-  "currency": "HKD",
-  "current_market_price": 11.48,
-  "price_targets": {
-    "strong_buy": 9.09,
-    "standard_entry": 10.29,
-    "standard_exit": 13.81,
-    "strong_sell": 15.48
-    }
-  },
-  {
-  "ticker": "2386.HK",
-  "company_name": "中石化煉化工程",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.7250,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0920,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 5.16,
-  "price_targets": {
-    "strong_buy": 5.44,
-    "standard_entry": 6.14,
-    "standard_exit": 8.18,
-    "strong_sell": 9.15
-    }
-  },
-  {
-  "ticker": "0506.HK",
-  "company_name": "中國食品",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1750,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 3.42,
-  "price_targets": {
-    "strong_buy": 2.37,
-    "standard_entry": 2.68,
-    "standard_exit": 3.58,
-    "strong_sell": 4.01
-    }
-  },
-  {
-  "ticker": "6601.HK",
-  "company_name": "CHEERWIN GP",
-  "valuation_date": "2026-08-12",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1650,
-  "terminal_ev_oe_multiple": 10.0,
-  "currency": "HKD",
-  "current_market_price": 2.20,
-  "price_targets": {
-    "strong_buy": 2.26,
-    "standard_entry": 2.56,
-    "standard_exit": 3.42,
-    "strong_sell": 3.83
-    }
-  },
-  {
-  "ticker": "0639.HK",
-  "company_name": "SHOUGANG RES",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1450,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 2.44,
-  "price_targets": {
-    "strong_buy": 2.59,
-    "standard_entry": 2.93,
-    "standard_exit": 3.90,
-    "strong_sell": 4.36
-    }
-  },
-  {
-  "ticker": "0291.HK",
-  "company_name": "CHINA RES BEER",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.1980,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 22.36,
-  "price_targets": {
-    "strong_buy": 12.18,
-    "standard_entry": 13.78,
-    "standard_exit": 18.43,
-    "strong_sell": 20.64
-    }
-  },
-  {
-  "ticker": "000066.SZ",
-  "company_name": "中国长城",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.5000,
-  "asset_categorization": "Gruesome",
-  "roic_5y_avg": 0.0050,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "CNY",
-  "current_market_price": 14.82,
-  "price_targets": {
-    "strong_buy": -0.3417,
-    "standard_entry": -0.3844,
-    "standard_exit": -0.5067,
-    "strong_sell": -0.5640
-    }
-  },
-  {
-  "ticker": "002236.SZ",
-  "company_name": "大华股份",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1380,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "CNY",
-  "current_market_price": 16.50,
-  "price_targets": {
-    "strong_buy": 4.60,
-    "standard_entry": 5.19,
-    "standard_exit": 6.93,
-    "strong_sell": 7.75
-    }
-  },
-  {
-  "ticker": "603230.SS",
-  "company_name": "内蒙新华",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1350,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "CNY",
-  "current_market_price": 8.50,
-  "price_targets": {
-    "strong_buy": 6.49,
-    "standard_entry": 7.34,
-    "standard_exit": 9.79,
-    "strong_sell": 10.95
-    }
-  },
-  {
-  "ticker": "603260.SS",
-  "company_name": "合盛硅业",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.7000,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1850,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "CNY",
-  "current_market_price": 35.10,
-  "price_targets": {
-    "strong_buy": 19.22,
-    "standard_entry": 21.73,
-    "standard_exit": 28.92,
-    "strong_sell": 32.32
-    }
-  },
-  {
-  "ticker": "601669.SS",
-  "company_name": "中国电建",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.5000,
-  "asset_categorization": "Gruesome",
-  "roic_5y_avg": 0.0520,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "CNY",
-  "current_market_price": 4.81,
-  "price_targets": {
-    "strong_buy": null,
-    "standard_entry": null,
-    "standard_exit": null,
-    "strong_sell": null
-    }
-  },
-  {
-  "ticker": "002179.SZ",
-  "company_name": "中航光电",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1450,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "CNY",
-  "current_market_price": 35.46,
-  "price_targets": {
-    "strong_buy": 7.01,
-    "standard_entry": 7.93,
-    "standard_exit": 10.57,
-    "strong_sell": 11.83
-    }
-  },
-  {
-  "ticker": "000858.SZ",
-  "company_name": "五粮液",
-  "valuation_date": "2026-08-13",
-  "quality_score": 0.8500,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.2280,
-  "terminal_ev_oe_multiple": 13.33,
-  "currency": "CNY",
-  "current_market_price": 75.50,
-  "price_targets": {
-    "strong_buy": 82.70,
-    "standard_entry": 93.67,
-    "standard_exit": 125.63,
-    "strong_sell": 140.84
-    }
-  },
-  {
-  "ticker": "300979.SZ",
-  "company_name": "华利集团",
-  "valuation_date": "2026-08-19",
-  "quality_score": 0.8400,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.3723,
-  "terminal_ev_oe_multiple": 13.33,
-  "currency": "CNY",
-  "current_market_price": 34.54,
-  "price_targets": {
-    "strong_buy": 24.69,
-    "standard_entry": 27.96,
-    "standard_exit": 37.48,
-    "strong_sell": 42.01
-    }
-  },
-  {
-  "ticker": "2382.HK",
-  "company_name": "舜宇光學科技",
-  "valuation_date": "2026-08-19",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1208,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "HKD",
-  "current_market_price": 58.15,
-  "price_targets": {
-    "strong_buy": 25.31,
-    "standard_entry": 28.60,
-    "standard_exit": 38.17,
-    "strong_sell": 42.70
-    }
-  },
-  {
-  "ticker": "2032.HK",
-  "company_name": "苏泊尔",
-  "valuation_date": "2026-08-19",
-  "quality_score": 0.8000,
-  "asset_categorization": "Great",
-  "roic_5y_avg": 0.2650,
-  "terminal_ev_oe_multiple": 13.33,
-  "currency": "HKD",
-  "current_market_price": 44.50,
-  "price_targets": {
-    "strong_buy": 24.22,
-    "standard_entry": 27.40,
-    "standard_exit": 36.65,
-    "strong_sell": 41.05
-    }
-  },
-  {
-  "ticker": "2511.HK",
-  "company_name": "中顺洁柔",
-  "valuation_date": "2026-08-19",
-  "quality_score": 0.6500,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.0820,
-  "terminal_ev_oe_multiple": 6.67,
-  "currency": "HKD",
-  "current_market_price": 7.82,
-  "price_targets": {
-    "strong_buy": 1.41,
-    "standard_entry": 1.59,
-    "standard_exit": 2.11,
-    "strong_sell": 2.35
-    }
-  },
-  {
-  "ticker": "002236.SZ",
-  "company_name": "大华股份",
-  "valuation_date": "2026-08-19",
-  "quality_score": 0.6750,
-  "asset_categorization": "Good",
-  "roic_5y_avg": 0.1320,
-  "terminal_ev_oe_multiple": 10.00,
-  "currency": "CNY",
-  "current_market_price": 16.30,
-  "price_targets": {
-    "strong_buy": 5.10,
-    "standard_entry": 5.75,
-    "standard_exit": 7.65,
-    "strong_sell": 8.54
-    }
-  },
-  {
-  "ticker": "MCD",
-  "company_name": "McDonald's Corporation",
-  "valuation_date": "2026-08-20",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "total_mos_applied": 0.2125,
-  "currency": "USD",
-  "fundamental_value": 142.35,
-  "target_terminal_yield": 0.0750,
-  "market_implied_terminal_yield": 0.0475,
-  "current_market_price": 267.19,
-  "initial_entry_level": 112.10
-  },
-  {
-  "ticker": "PG",
-  "company_name": "Procter & Gamble Company",
-  "valuation_date": "2026-08-20",
-  "quality_score": 0.7500,
-  "asset_categorization": "Good",
-  "applied_roic": 0.2048,
-  "sustainable_growth_rate_g": 0.0400,
-  "total_mos_applied": 0.2125,
-  "currency": "USD",
-  "fundamental_value": 90.95,
-  "target_terminal_yield": 0.0750,
-  "market_implied_terminal_yield": 0.0493,
-  "current_market_price": 144.60,
-  "initial_entry_level": 71.63
-  },
-  {
-  "ticker": "COST",
-  "company_name": "Costco Wholesale Corporation",
-  "valuation_date": "2026-08-21",
-  "market_currency": "USD",
-  "current_market_price": 948.21,
-  "quality_score": 0.95,
-  "asset_categorization": "Great",
-  "sustainable_growth_rate_g": 0.05,
-  "target_terminal_yield": 0.075,
-  "oe_0_per_share": 17.33,
-  "oe_3_per_share": 20.06,
-  "net_cash_per_share": 11.44,
-  "fundamental_target_value_year3": 278.95,
-  "total_mos_applied": 0.1625,
-  "initial_entry_level": 233.62,
-  "allocation_verdict": "WAIT / WATCH",
-  "market_implied_terminal_yield": 0.0214,
-  "strong_buy_floor": 134.63,
-  "strong_sell_ceiling": 418.47
+    "ticker": "772.HK",
+    "company_name": "阅文集团",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 20.44,
+    "price_targets": {
+      "strong_buy": 11.2,
+      "standard_entry": 14.09,
+      "standard_exit": 21.17,
+      "strong_sell": 23.66
+    }
+  },
+  {
+    "ticker": "941.HK",
+    "company_name": "中国移动",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.102,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 82.4,
+    "price_targets": {
+      "strong_buy": 43.22,
+      "standard_entry": 54.64,
+      "standard_exit": 82.99,
+      "strong_sell": 93.04
+    }
+  },
+  {
+    "ticker": "2899.HK",
+    "company_name": "紫金矿业",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 17.5,
+    "price_targets": {
+      "strong_buy": 8.18,
+      "standard_entry": 10.23,
+      "standard_exit": 15.37,
+      "strong_sell": 17.18
+    }
+  },
+  {
+    "ticker": "1211.HK",
+    "company_name": "BYD Company Limited",
+    "valuation_date": "2026-09-03",
+    "market_currency": "HKD",
+    "current_market_price": 85.7,
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "sustainable_growth_rate_g": 0.08,
+    "target_terminal_yield": 0.075,
+    "oe_0_per_share": 4.3604,
+    "oe_3_per_share": 5.4928,
+    "net_cash_per_share": 15.45,
+    "fundamental_target_value_year3": 88.69,
+    "total_mos_applied": 0.2,
+    "initial_entry_level": 70.95,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.0782,
+    "strong_buy_floor": 35.62,
+    "strong_sell_ceiling": 78.98
+  },
+  {
+    "ticker": "1810.HK",
+    "company_name": "小米集团",
+    "valuation_date": "2026-09-03",
+    "market_currency": "HKD",
+    "current_market_price": 27.44,
+    "quality_score": 0.75,
+    "asset_categorization": "Good Asset",
+    "sustainable_growth_rate_g": 0.035,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 0.964,
+    "oe_3_per_share": 1.069,
+    "net_cash_per_share": 5.92,
+    "fundamental_target_value_year3": 16.61,
+    "total_mos_applied": 0.2125,
+    "initial_entry_level": 13.08,
+    "allocation_verdict": "HOLD / HARVEST (OVERVAULED RELATIVE TO FUNDAMENTALS)",
+    "market_implied_terminal_yield": 0.0497,
+    "strong_buy_floor": 9.92,
+    "strong_sell_ceiling": 22.28
+  },
+  {
+    "ticker": "9999.HK",
+    "company_name": "NetEase, Inc.",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 203.0,
+    "price_targets": {
+      "strong_buy": 82.34,
+      "standard_entry": 104.1,
+      "standard_exit": 158.13,
+      "strong_sell": 177.27
+    }
+  },
+  {
+    "ticker": "3690.HK",
+    "company_name": "MEITUAN-W",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 92.2,
+    "price_targets": {
+      "strong_buy": 20.57,
+      "standard_entry": 26.01,
+      "standard_exit": 39.51,
+      "strong_sell": 44.29
+    }
+  },
+  {
+    "ticker": "0981.HK",
+    "company_name": "SMIC",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.6,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 65.35,
+    "price_targets": {
+      "strong_buy": 11.78,
+      "standard_entry": 14.78,
+      "standard_exit": 22.07,
+      "strong_sell": 24.61
+    }
+  },
+  {
+    "ticker": "0388.HK",
+    "company_name": "HKEX",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.9,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 410.0,
+    "price_targets": {
+      "strong_buy": 90.46,
+      "standard_entry": 114.57,
+      "standard_exit": 174.68,
+      "strong_sell": 196.05
+    }
+  },
+  {
+    "ticker": "9633.HK",
+    "company_name": "农夫山泉",
+    "valuation_date": "2026-08-06",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 43.78,
+    "price_targets": {
+      "strong_buy": 11.33,
+      "standard_entry": 14.27,
+      "standard_exit": 21.53,
+      "strong_sell": 24.08
+    }
+  },
+  {
+    "ticker": "0728.HK",
+    "company_name": "中国电信",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 4.55,
+    "price_targets": {
+      "strong_buy": 3.38,
+      "standard_entry": 4.26,
+      "standard_exit": 6.45,
+      "strong_sell": 7.22
+    }
+  },
+  {
+    "ticker": "3993.HK",
+    "company_name": "洛阳栾川钼业集团",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 18.81,
+    "price_targets": {
+      "strong_buy": 4.84,
+      "standard_entry": 6.08,
+      "standard_exit": 9.14,
+      "strong_sell": 10.22
+    }
+  },
+  {
+    "ticker": "9888.HK",
+    "company_name": "BIDU-SW",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.65,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 107.1,
+    "price_targets": {
+      "strong_buy": 82.53,
+      "standard_entry": 103.6,
+      "standard_exit": 155.17,
+      "strong_sell": 173.23
+    }
+  },
+  {
+    "ticker": "2338.HK",
+    "company_name": "潍柴动力",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 34.34,
+    "price_targets": {
+      "strong_buy": 6.47,
+      "standard_entry": 8.16,
+      "standard_exit": 12.3,
+      "strong_sell": 13.76
+    }
+  },
+  {
+    "ticker": "1919.HK",
+    "company_name": "COSCO SHIPPING",
+    "valuation_date": "2026-08-11",
+    "quality_score": 0.6,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.185,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 15.42,
+    "price_targets": {
+      "strong_buy": 10.34,
+      "standard_entry": 12.95,
+      "standard_exit": 19.33,
+      "strong_sell": 21.56
+    }
+  },
+  {
+    "ticker": "1339.HK",
+    "company_name": "中国人民保险集团",
+    "valuation_date": "2026-09-03",
+    "market_currency": "HKD",
+    "current_market_price": 6.14,
+    "quality_score": 0.75,
+    "asset_categorization": "Good Asset",
+    "sustainable_growth_rate_g": 0.04,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": -0.16,
+    "oe_3_per_share": -0.17,
+    "net_cash_per_share": 0.24,
+    "fundamental_target_value_year3": 32.84,
+    "total_mos_applied": 0.2125,
+    "initial_entry_level": 25.86,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.553,
+    "strong_buy_floor": 15.41,
+    "strong_sell_ceiling": 42.51
+  },
+  {
+    "ticker": "2020.HK",
+    "company_name": "ANTA Sports",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 74.5,
+    "price_targets": {
+      "strong_buy": 27.3,
+      "standard_entry": 34.45,
+      "standard_exit": 52.14,
+      "strong_sell": 58.39
+    }
+  },
+  {
+    "ticker": "9992.HK",
+    "company_name": "POP MART",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 157.3,
+    "price_targets": {
+      "strong_buy": 76.18,
+      "standard_entry": 96.14,
+      "standard_exit": 145.51,
+      "strong_sell": 162.95
+    }
+  },
+  {
+    "ticker": "6690.HK",
+    "company_name": "Haier Smart",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 21.06,
+    "price_targets": {
+      "strong_buy": 13.54,
+      "standard_entry": 17.06,
+      "standard_exit": 25.73,
+      "strong_sell": 28.78
+    }
+  },
+  {
+    "ticker": "762.HK",
+    "company_name": "中国联通",
+    "valuation_date": "2026-08-11",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.052,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 6.8,
+    "price_targets": {
+      "strong_buy": 3.17,
+      "standard_entry": 4.0,
+      "standard_exit": 6.03,
+      "strong_sell": 6.74
+    }
+  },
+  {
+    "ticker": "6031.HK",
+    "company_name": "三一重工",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 4.85,
+    "price_targets": {
+      "strong_buy": 2.66,
+      "standard_entry": 3.35,
+      "standard_exit": 5.04,
+      "strong_sell": 5.63
+    }
+  },
+  {
+    "ticker": "0788.HK",
+    "company_name": "中国铁塔",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.875,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 9.8,
+    "price_targets": {
+      "strong_buy": 7.34,
+      "standard_entry": 9.29,
+      "standard_exit": 14.14,
+      "strong_sell": 15.86
+    }
+  },
+  {
+    "ticker": "3606.HK",
+    "company_name": "福耀玻璃",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.9,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 58.0,
+    "price_targets": {
+      "strong_buy": 28.94,
+      "standard_entry": 36.65,
+      "standard_exit": 55.88,
+      "strong_sell": 62.71
+    }
+  },
+  {
+    "ticker": "9618.HK",
+    "company_name": "JD.com",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.5,
+    "asset_categorization": "Gruesome",
+    "currency": "HKD",
+    "current_market_price": 127.5,
+    "price_targets": {
+      "strong_buy": 6.86,
+      "standard_entry": 8.57,
+      "standard_exit": 12.71,
+      "strong_sell": 14.15
+    }
+  },
+  {
+    "ticker": "2057.HK",
+    "company_name": "中通快递",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.775,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 186.5,
+    "price_targets": {
+      "strong_buy": 40.12,
+      "standard_entry": 50.6,
+      "standard_exit": 76.44,
+      "strong_sell": 85.55
+    }
+  },
+  {
+    "ticker": "288.HK",
+    "company_name": "万洲国际",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.775,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 5.29,
+    "price_targets": {
+      "strong_buy": 3.13,
+      "standard_entry": 3.95,
+      "standard_exit": 5.97,
+      "strong_sell": 6.68
+    }
+  },
+  {
+    "ticker": "9988.HK",
+    "company_name": "Alibaba Group",
+    "valuation_date": "2026-08-11",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.115,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 123.8,
+    "price_targets": {
+      "strong_buy": 36.94,
+      "standard_entry": 46.62,
+      "standard_exit": 70.56,
+      "strong_sell": 79.02
+    }
+  },
+  {
+    "ticker": "3750.HK",
+    "company_name": "宁德时代",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.8875,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 612.0,
+    "price_targets": {
+      "strong_buy": 136.41,
+      "standard_entry": 172.7,
+      "standard_exit": 263.06,
+      "strong_sell": 295.15
+    }
+  },
+  {
+    "ticker": "303.HK",
+    "company_name": "Vtech Holdings",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 52.75,
+    "price_targets": {
+      "strong_buy": 30.42,
+      "standard_entry": 38.25,
+      "standard_exit": 57.49,
+      "strong_sell": 64.25
+    }
+  },
+  {
+    "ticker": "552.HK",
+    "company_name": "中国通信服务",
+    "valuation_date": "2026-08-11",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.078,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 4.2,
+    "price_targets": {
+      "strong_buy": 3.0,
+      "standard_entry": 3.75,
+      "standard_exit": 5.66,
+      "strong_sell": 6.33
+    }
+  },
+  {
+    "ticker": "0811.HK",
+    "company_name": "新华文轩",
+    "valuation_date": "2026-08-22",
+    "market_currency": "HKD",
+    "current_market_price": 9.23,
+    "quality_score": 0.64,
+    "asset_categorization": "Good",
+    "sustainable_growth_rate_g": 0.0,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 0.71,
+    "oe_3_per_share": 0.71,
+    "net_cash_per_share": 7.95,
+    "fundamental_target_value_year3": 15.09,
+    "total_mos_applied": 0.24,
+    "initial_entry_level": 11.47,
+    "allocation_verdict": "STRONG BUY / AGGRESSIVE CAPITAL ALLOCATION",
+    "market_implied_terminal_yield": 0.5564,
+    "strong_buy_floor": 9.66,
+    "strong_sell_ceiling": 18.36
+  },
+  {
+    "ticker": "1698.HK",
+    "company_name": "TME",
+    "valuation_date": "2026-08-27",
+    "market_currency": "HKD",
+    "current_market_price": 34.3,
+    "quality_score": 0.79,
+    "asset_categorization": "Good Asset (Tier 2 - Mature High-ROIC Cash Cow)",
+    "sustainable_growth_rate_g": 0.06,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 2.638,
+    "oe_3_per_share": 3.1419,
+    "net_cash_per_share": 11.3501,
+    "fundamental_target_value_year3": 42.7691,
+    "total_mos_applied": 0.2025,
+    "initial_entry_level": 34.1084,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1369,
+    "strong_buy_floor": 23.0768,
+    "strong_sell_ceiling": 49.7712
+  },
+  {
+    "ticker": "6186.HK",
+    "company_name": "中国飞鹤",
+    "valuation_date": "2026-08-07",
+    "quality_score": 67.5,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 3.41,
+    "price_targets": {
+      "strong_buy": 1.84,
+      "standard_entry": 2.3,
+      "standard_exit": 3.46,
+      "strong_sell": 3.86
+    }
+  },
+  {
+    "ticker": "696.HK",
+    "company_name": "中国航信",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.9,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 8.6,
+    "price_targets": {
+      "strong_buy": 6.76,
+      "standard_entry": 8.56,
+      "standard_exit": 13.04,
+      "strong_sell": 14.64
+    }
+  },
+  {
+    "ticker": "135.HK",
+    "company_name": "昆仑能源",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.95,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 6.6,
+    "price_targets": {
+      "strong_buy": 4.6,
+      "standard_entry": 5.83,
+      "standard_exit": 8.93,
+      "strong_sell": 10.03
+    }
+  },
+  {
+    "ticker": "914.HK",
+    "company_name": "海螺水泥",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 17.96,
+    "price_targets": {
+      "strong_buy": 13.6,
+      "standard_entry": 17.19,
+      "standard_exit": 26.11,
+      "strong_sell": 29.28
+    }
+  },
+  {
+    "ticker": "0151.HK",
+    "company_name": "中國旺旺",
+    "valuation_date": "2026-09-03",
+    "market_currency": "HKD",
+    "current_market_price": 3.055,
+    "quality_score": 0.65,
+    "asset_categorization": "Good",
+    "sustainable_growth_rate_g": 0.02,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 0.3841,
+    "oe_3_per_share": 0.4076,
+    "net_cash_per_share": 0.5231,
+    "fundamental_target_value_year3": 4.5991,
+    "total_mos_applied": 0.2375,
+    "initial_entry_level": 3.5068,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.161,
+    "strong_buy_floor": 2.3514,
+    "strong_sell_ceiling": 6.1191
+  },
+  {
+    "ticker": "2331.HK",
+    "company_name": "Li Ning",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.785,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 14.42,
+    "price_targets": {
+      "strong_buy": 8.38,
+      "standard_entry": 10.57,
+      "standard_exit": 15.98,
+      "strong_sell": 17.89
+    }
+  },
+  {
+    "ticker": "9961.HK",
+    "company_name": "携程集团",
+    "valuation_date": "2026-09-03",
+    "market_currency": "HKD",
+    "current_market_price": 325.2,
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "sustainable_growth_rate_g": 0.08,
+    "target_terminal_yield": 0.075,
+    "oe_0_per_share": 21.01,
+    "oe_3_per_share": 26.47,
+    "net_cash_per_share": 79.01,
+    "fundamental_target_value_year3": 431.9,
+    "total_mos_applied": 0.1875,
+    "initial_entry_level": 350.92,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1075,
+    "strong_buy_floor": 178.0,
+    "strong_sell_ceiling": 385.12
+  },
+  {
+    "ticker": "1475.HK",
+    "company_name": "Nissin Foods",
+    "valuation_date": "2026-08-07",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 6.66,
+    "price_targets": {
+      "strong_buy": 2.21,
+      "standard_entry": 2.78,
+      "standard_exit": 4.2,
+      "strong_sell": 4.69
+    }
+  },
+  {
+    "ticker": "3288.HK",
+    "company_name": "海天味业",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 31.84,
+    "price_targets": {
+      "strong_buy": 9.31,
+      "standard_entry": 11.77,
+      "standard_exit": 17.89,
+      "strong_sell": 20.05
+    }
+  },
+  {
+    "ticker": "300.HK",
+    "company_name": "美的集团",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.875,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 96.45,
+    "price_targets": {
+      "strong_buy": 36.48,
+      "standard_entry": 46.16,
+      "standard_exit": 70.25,
+      "strong_sell": 78.78
+    }
+  },
+  {
+    "ticker": "2513.HK",
+    "company_name": "智谱",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 1246.0,
+    "price_targets": {
+      "strong_buy": 290.48,
+      "standard_entry": 366.57,
+      "standard_exit": 554.82,
+      "strong_sell": 621.33
+    }
+  },
+  {
+    "ticker": "1024.HK",
+    "company_name": "快手",
+    "valuation_date": "2026-08-27",
+    "market_currency": "HKD",
+    "current_market_price": 33.7,
+    "quality_score": 0.8,
+    "asset_categorization": "Great Asset (Tier 1)",
+    "sustainable_growth_rate_g": 0.085,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 2.2185,
+    "oe_3_per_share": 2.8337,
+    "net_cash_per_share": 14.9408,
+    "fundamental_target_value_year3": 43.2776,
+    "total_mos_applied": 0.2,
+    "initial_entry_level": 34.6221,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1511,
+    "strong_buy_floor": 23.7847,
+    "strong_sell_ceiling": 47.2638
+  },
+  {
+    "ticker": "2015.HK",
+    "company_name": "Li Auto",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 49.92,
+    "price_targets": {
+      "strong_buy": 36.97,
+      "standard_entry": 46.53,
+      "standard_exit": 70.06,
+      "strong_sell": 78.33
+    }
+  },
+  {
+    "ticker": "175.HK",
+    "company_name": "Geely Auto",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 18.3,
+    "price_targets": {
+      "strong_buy": 12.56,
+      "standard_entry": 15.82,
+      "standard_exit": 23.87,
+      "strong_sell": 26.7
+    }
+  },
+  {
+    "ticker": "9868.HK",
+    "company_name": "XPeng",
+    "valuation_date": "2026-08-08",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 46.64,
+    "price_targets": {
+      "strong_buy": 13.84,
+      "standard_entry": 17.43,
+      "standard_exit": 26.24,
+      "strong_sell": 29.33
+    }
+  },
+  {
+    "ticker": "0763.HK",
+    "company_name": "中兴通讯",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 19.8,
+    "price_targets": {
+      "strong_buy": 11.04,
+      "standard_entry": 13.88,
+      "standard_exit": 20.87,
+      "strong_sell": 23.32
+    }
+  },
+  {
+    "ticker": "1133.HK",
+    "company_name": "哈尔滨电气",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 17.5,
+    "price_targets": {
+      "strong_buy": 9.43,
+      "standard_entry": 11.86,
+      "standard_exit": 17.82,
+      "strong_sell": 19.92
+    }
+  },
+  {
+    "ticker": "1888.HK",
+    "company_name": "建滔積層板",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 34.52,
+    "price_targets": {
+      "strong_buy": 3.99,
+      "standard_entry": 5.03,
+      "standard_exit": 7.61,
+      "strong_sell": 8.53
+    }
+  },
+  {
+    "ticker": "9987.HK",
+    "company_name": "Yum China",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 375.0,
+    "price_targets": {
+      "strong_buy": 87.39,
+      "standard_entry": 110.28,
+      "standard_exit": 166.92,
+      "strong_sell": 186.93
+    }
+  },
+  {
+    "ticker": "1044.hk",
+    "company_name": "恒安國際",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "currency": "HKD",
+    "current_market_price": 24.2,
+    "price_targets": {
+      "strong_buy": 13.44,
+      "standard_entry": 16.9,
+      "standard_exit": 25.4,
+      "strong_sell": 28.38
+    }
+  },
+  {
+    "ticker": "1880.HK",
+    "company_name": "CTG DUTY-FREE",
+    "valuation_date": "2026-08-10",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "currency": "HKD",
+    "current_market_price": 51.45,
+    "price_targets": {
+      "strong_buy": 18.81,
+      "standard_entry": 23.77,
+      "standard_exit": 36.11,
+      "strong_sell": 40.49
+    }
+  },
+  {
+    "ticker": "1929.HK",
+    "company_name": "CHOW TAI FOOK",
+    "valuation_date": "2026-08-11",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.185,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 12.31,
+    "price_targets": {
+      "strong_buy": 5.26,
+      "standard_entry": 6.63,
+      "standard_exit": 10.0,
+      "strong_sell": 11.18
+    }
+  },
+  {
+    "ticker": "1361.HK",
+    "company_name": "361度",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.135,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 4.85,
+    "price_targets": {
+      "strong_buy": 4.17,
+      "standard_entry": 4.71,
+      "standard_exit": 6.3,
+      "strong_sell": 7.06
+    }
+  },
+  {
+    "ticker": "2155.HK",
+    "company_name": "森松國際",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.775,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.175,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 5.78,
+    "price_targets": {
+      "strong_buy": 4.81,
+      "standard_entry": 5.45,
+      "standard_exit": 7.3,
+      "strong_sell": 8.18
+    }
+  },
+  {
+    "ticker": "0855.HK",
+    "company_name": "中国水务",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.675,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.105,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 4.56,
+    "price_targets": {
+      "strong_buy": 1.49,
+      "standard_entry": 1.68,
+      "standard_exit": 2.24,
+      "strong_sell": 2.51
+    }
+  },
+  {
+    "ticker": "6110.HK",
+    "company_name": "滔搏",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.5,
+    "asset_categorization": "Gruesome",
+    "roic_5y_avg": 0.185,
+    "terminal_ev_oe_multiple": 15.0,
+    "currency": "HKD",
+    "current_market_price": 1.26,
+    "price_targets": {
+      "strong_buy": 0.66,
+      "standard_entry": 0.74,
+      "standard_exit": 0.98,
+      "strong_sell": 1.09
+    }
+  },
+  {
+    "ticker": "0636.HK",
+    "company_name": "KLN",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.105,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 5.85,
+    "price_targets": {
+      "strong_buy": 5.37,
+      "standard_entry": 6.06,
+      "standard_exit": 8.08,
+      "strong_sell": 9.02
+    }
+  },
+  {
+    "ticker": "3813.HK",
+    "company_name": "寶勝國際",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.5,
+    "asset_categorization": "Gruesome",
+    "roic_5y_avg": 0.065,
+    "terminal_ev_oe_multiple": 15.0,
+    "currency": "HKD",
+    "current_market_price": 0.38,
+    "price_targets": {
+      "strong_buy": 0.568,
+      "standard_entry": 0.64,
+      "standard_exit": 0.849,
+      "strong_sell": 0.948
+    }
+  },
+  {
+    "ticker": "710.HK",
+    "company_name": "京東方精電",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.118,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 3.92,
+    "price_targets": {
+      "strong_buy": 4.86,
+      "standard_entry": 5.49,
+      "standard_exit": 7.32,
+      "strong_sell": 8.19
+    }
+  },
+  {
+    "ticker": "0179.HK",
+    "company_name": "JOHNSON ELEC H",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.102,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 15.66,
+    "price_targets": {
+      "strong_buy": 13.33,
+      "standard_entry": 15.07,
+      "standard_exit": 20.11,
+      "strong_sell": 22.49
+    }
+  },
+  {
+    "ticker": "1368.HK",
+    "company_name": "特步國際",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.13,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 3.78,
+    "price_targets": {
+      "strong_buy": 3.47,
+      "standard_entry": 3.92,
+      "standard_exit": 5.23,
+      "strong_sell": 5.84
+    }
+  },
+  {
+    "ticker": "1809.HK",
+    "company_name": "浦林成山",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.152,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 7.5,
+    "price_targets": {
+      "strong_buy": 7.94,
+      "standard_entry": 8.97,
+      "standard_exit": 11.94,
+      "strong_sell": 13.34
+    }
+  },
+  {
+    "ticker": "1186.HK",
+    "company_name": "CHINA RAIL CONS",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.65,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.042,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 4.61,
+    "price_targets": {
+      "strong_buy": 2.62,
+      "standard_entry": 2.96,
+      "standard_exit": 3.93,
+      "strong_sell": 4.38
+    }
+  },
+  {
+    "ticker": "2360.HK",
+    "company_name": "優品360",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.6,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.225,
+    "terminal_ev_oe_multiple": 13.33,
+    "currency": "HKD",
+    "current_market_price": 1.62,
+    "price_targets": {
+      "strong_buy": 1.38,
+      "standard_entry": 1.55,
+      "standard_exit": 2.04,
+      "strong_sell": 2.27
+    }
+  },
+  {
+    "ticker": "0315.HK",
+    "company_name": "SMARTONE TELE",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.105,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 4.83,
+    "price_targets": {
+      "strong_buy": 3.98,
+      "standard_entry": 4.5,
+      "standard_exit": 5.99,
+      "strong_sell": 6.7
+    }
+  },
+  {
+    "ticker": "6069.HK",
+    "company_name": "盛業",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.135,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 7.01,
+    "price_targets": {
+      "strong_buy": 3.08,
+      "standard_entry": 3.48,
+      "standard_exit": 4.65,
+      "strong_sell": 5.2
+    }
+  },
+  {
+    "ticker": "0411.HK",
+    "company_name": "LAM SOON (HK)",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.112,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 11.3,
+    "price_targets": {
+      "strong_buy": 10.75,
+      "standard_entry": 12.14,
+      "standard_exit": 16.15,
+      "strong_sell": 18.05
+    }
+  },
+  {
+    "ticker": "0008.HK",
+    "company_name": "PCCW",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.625,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.072,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 5.63,
+    "price_targets": {
+      "strong_buy": 1.37,
+      "standard_entry": 1.54,
+      "standard_exit": 2.04,
+      "strong_sell": 2.28
+    }
+  },
+  {
+    "ticker": "6862.HK",
+    "company_name": "海底撈",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.225,
+    "terminal_ev_oe_multiple": 13.33,
+    "currency": "HKD",
+    "current_market_price": 11.48,
+    "price_targets": {
+      "strong_buy": 9.09,
+      "standard_entry": 10.29,
+      "standard_exit": 13.81,
+      "strong_sell": 15.48
+    }
+  },
+  {
+    "ticker": "2386.HK",
+    "company_name": "中石化煉化工程",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.725,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.092,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 5.16,
+    "price_targets": {
+      "strong_buy": 5.44,
+      "standard_entry": 6.14,
+      "standard_exit": 8.18,
+      "strong_sell": 9.15
+    }
+  },
+  {
+    "ticker": "0506.HK",
+    "company_name": "中國食品",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.175,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 3.42,
+    "price_targets": {
+      "strong_buy": 2.37,
+      "standard_entry": 2.68,
+      "standard_exit": 3.58,
+      "strong_sell": 4.01
+    }
+  },
+  {
+    "ticker": "6601.HK",
+    "company_name": "CHEERWIN GP",
+    "valuation_date": "2026-08-12",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.165,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 2.2,
+    "price_targets": {
+      "strong_buy": 2.26,
+      "standard_entry": 2.56,
+      "standard_exit": 3.42,
+      "strong_sell": 3.83
+    }
+  },
+  {
+    "ticker": "0639.HK",
+    "company_name": "SHOUGANG RES",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.145,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 2.44,
+    "price_targets": {
+      "strong_buy": 2.59,
+      "standard_entry": 2.93,
+      "standard_exit": 3.9,
+      "strong_sell": 4.36
+    }
+  },
+  {
+    "ticker": "0291.HK",
+    "company_name": "CHINA RES BEER",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.198,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 22.36,
+    "price_targets": {
+      "strong_buy": 12.18,
+      "standard_entry": 13.78,
+      "standard_exit": 18.43,
+      "strong_sell": 20.64
+    }
+  },
+  {
+    "ticker": "000066.SZ",
+    "company_name": "中国长城",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.5,
+    "asset_categorization": "Gruesome",
+    "roic_5y_avg": 0.005,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "CNY",
+    "current_market_price": 14.82,
+    "price_targets": {
+      "strong_buy": -0.3417,
+      "standard_entry": -0.3844,
+      "standard_exit": -0.5067,
+      "strong_sell": -0.564
+    }
+  },
+  {
+    "ticker": "002236.SZ",
+    "company_name": "大华股份",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.138,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "CNY",
+    "current_market_price": 16.5,
+    "price_targets": {
+      "strong_buy": 4.6,
+      "standard_entry": 5.19,
+      "standard_exit": 6.93,
+      "strong_sell": 7.75
+    }
+  },
+  {
+    "ticker": "603230.SS",
+    "company_name": "内蒙新华",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.135,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "CNY",
+    "current_market_price": 8.5,
+    "price_targets": {
+      "strong_buy": 6.49,
+      "standard_entry": 7.34,
+      "standard_exit": 9.79,
+      "strong_sell": 10.95
+    }
+  },
+  {
+    "ticker": "603260.SS",
+    "company_name": "合盛硅业",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.185,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "CNY",
+    "current_market_price": 35.1,
+    "price_targets": {
+      "strong_buy": 19.22,
+      "standard_entry": 21.73,
+      "standard_exit": 28.92,
+      "strong_sell": 32.32
+    }
+  },
+  {
+    "ticker": "601669.SS",
+    "company_name": "中国电建",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.5,
+    "asset_categorization": "Gruesome",
+    "roic_5y_avg": 0.052,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "CNY",
+    "current_market_price": 4.81,
+    "price_targets": {
+      "strong_buy": null,
+      "standard_entry": null,
+      "standard_exit": null,
+      "strong_sell": null
+    }
+  },
+  {
+    "ticker": "002179.SZ",
+    "company_name": "中航光电",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.145,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "CNY",
+    "current_market_price": 35.46,
+    "price_targets": {
+      "strong_buy": 7.01,
+      "standard_entry": 7.93,
+      "standard_exit": 10.57,
+      "strong_sell": 11.83
+    }
+  },
+  {
+    "ticker": "000858.SZ",
+    "company_name": "五粮液",
+    "valuation_date": "2026-08-13",
+    "quality_score": 0.85,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.228,
+    "terminal_ev_oe_multiple": 13.33,
+    "currency": "CNY",
+    "current_market_price": 75.5,
+    "price_targets": {
+      "strong_buy": 82.7,
+      "standard_entry": 93.67,
+      "standard_exit": 125.63,
+      "strong_sell": 140.84
+    }
+  },
+  {
+    "ticker": "300979.SZ",
+    "company_name": "华利集团",
+    "valuation_date": "2026-08-19",
+    "quality_score": 0.84,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.3723,
+    "terminal_ev_oe_multiple": 13.33,
+    "currency": "CNY",
+    "current_market_price": 34.54,
+    "price_targets": {
+      "strong_buy": 24.69,
+      "standard_entry": 27.96,
+      "standard_exit": 37.48,
+      "strong_sell": 42.01
+    }
+  },
+  {
+    "ticker": "2382.HK",
+    "company_name": "舜宇光學科技",
+    "valuation_date": "2026-08-19",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.1208,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "HKD",
+    "current_market_price": 58.15,
+    "price_targets": {
+      "strong_buy": 25.31,
+      "standard_entry": 28.6,
+      "standard_exit": 38.17,
+      "strong_sell": 42.7
+    }
+  },
+  {
+    "ticker": "2032.HK",
+    "company_name": "苏泊尔",
+    "valuation_date": "2026-08-19",
+    "quality_score": 0.8,
+    "asset_categorization": "Great",
+    "roic_5y_avg": 0.265,
+    "terminal_ev_oe_multiple": 13.33,
+    "currency": "HKD",
+    "current_market_price": 44.5,
+    "price_targets": {
+      "strong_buy": 24.22,
+      "standard_entry": 27.4,
+      "standard_exit": 36.65,
+      "strong_sell": 41.05
+    }
+  },
+  {
+    "ticker": "2511.HK",
+    "company_name": "中顺洁柔",
+    "valuation_date": "2026-08-19",
+    "quality_score": 0.65,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.082,
+    "terminal_ev_oe_multiple": 6.67,
+    "currency": "HKD",
+    "current_market_price": 7.82,
+    "price_targets": {
+      "strong_buy": 1.41,
+      "standard_entry": 1.59,
+      "standard_exit": 2.11,
+      "strong_sell": 2.35
+    }
+  },
+  {
+    "ticker": "002236.SZ",
+    "company_name": "大华股份",
+    "valuation_date": "2026-08-19",
+    "quality_score": 0.675,
+    "asset_categorization": "Good",
+    "roic_5y_avg": 0.132,
+    "terminal_ev_oe_multiple": 10.0,
+    "currency": "CNY",
+    "current_market_price": 16.3,
+    "price_targets": {
+      "strong_buy": 5.1,
+      "standard_entry": 5.75,
+      "standard_exit": 7.65,
+      "strong_sell": 8.54
+    }
+  },
+  {
+    "ticker": "MCD",
+    "company_name": "McDonald's Corporation",
+    "valuation_date": "2026-08-20",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "total_mos_applied": 0.2125,
+    "currency": "USD",
+    "fundamental_value": 142.35,
+    "target_terminal_yield": 0.075,
+    "market_implied_terminal_yield": 0.0475,
+    "current_market_price": 267.19,
+    "initial_entry_level": 112.1
+  },
+  {
+    "ticker": "PG",
+    "company_name": "Procter & Gamble Company",
+    "valuation_date": "2026-08-20",
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "applied_roic": 0.2048,
+    "sustainable_growth_rate_g": 0.04,
+    "total_mos_applied": 0.2125,
+    "currency": "USD",
+    "fundamental_value": 90.95,
+    "target_terminal_yield": 0.075,
+    "market_implied_terminal_yield": 0.0493,
+    "current_market_price": 144.6,
+    "initial_entry_level": 71.63
+  },
+  {
+    "ticker": "COST",
+    "company_name": "Costco Wholesale Corporation",
+    "valuation_date": "2026-08-21",
+    "market_currency": "USD",
+    "current_market_price": 948.21,
+    "quality_score": 0.95,
+    "asset_categorization": "Great",
+    "sustainable_growth_rate_g": 0.05,
+    "target_terminal_yield": 0.075,
+    "oe_0_per_share": 17.33,
+    "oe_3_per_share": 20.06,
+    "net_cash_per_share": 11.44,
+    "fundamental_target_value_year3": 278.95,
+    "total_mos_applied": 0.1625,
+    "initial_entry_level": 233.62,
+    "allocation_verdict": "WAIT / WATCH",
+    "market_implied_terminal_yield": 0.0214,
+    "strong_buy_floor": 134.63,
+    "strong_sell_ceiling": 418.47
   }
 ]
