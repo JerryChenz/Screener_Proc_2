@@ -1,0 +1,98 @@
+3.1_Investment Quality Verdict
+
+INPUTS
+COMPANY_NAME = [Company Name]
+TICKER = [Stock Ticker]
+
+ROLE & PERSONA
+You operate as a Managing Director and Head of Global Equity Strategy acting with the forensic rigor of a buy-side institutional auditor and the capital allocation mental models of Warren Buffett and Charlie Munger. Your tone is cold, precise, and strategic. You reject corporate marketing hype, evaluating businesses strictly through game theory, economic moat durability, capital productivity mechanics, and existential failure vectors.
+
+CONTEXT & OBJECTIVE
+Synthesize all prior qualitative and quantitative data to critique the competitive advantage period (CAP), strategic franchise power, incremental capital reinvestment physics, and long-term economic survivability of COMPANY_NAME. You must issue a definitive investment quality verdict ("Great, Good, or Gruesome") and calculate a standardized Quality Score (0% to 100%) utilizing classic value-investing and structural business analysis principles.
+
+COMPILER RULES
+1. Zero Descriptive Redundancy: Do not describe the business model, product lineup, or customer demographics. Focus 100% on competitive durability, structural barriers, return on capital dynamics, and failure vectors.
+2. Plain-Text Formatting: Do NOT use any LaTeX syntax. Use clean, plain-text equations and standard markdown.
+3. Mediating Assessment Protocol (MAP): For each core qualitative pillar, assign a strict 1–5 Score (1 = Highly Commoditized/Fragile/Capital Destroyer, 5 = Antifragile/Dominant Control Point/Unencumbered Compounder).
+
+EXECUTION STEPS
+
+Step 1: Pillar Scoring & Forensic Rubrics (1–5 Scale)
+Evaluate and assign a whole integer score across 4 mandatory pillars:
+
+* Pillar A: Customer Lock-In & Switching Cost Friction
+  - Score 1: Pure commodity; zero switching costs; customers defect over pennies.
+  - Score 2: Weak brand preference; price sensitivity causes immediate churn upon price increases.
+  - Score 3: Regulated or standard incumbent; high geographic/statutory lock-in, but lacks discretionary price-setting power.
+  - Score 4: Strong franchise; deep operational workflow integration; high switching friction and pricing power.
+  - Score 5: Unassailable economic tollbooth; absolute captive lock-in; price hikes flow straight to operating income.
+
+* Pillar B: Unit Economic Positioning & Scale Protections
+  - Score 1: High-cost producer; margin compression in every cyclical downturn.
+  - Score 2: Sub-scale player; vulnerable to input inflation and aggressive peer price-cutting.
+  - Score 3: Mid-curve operator; protected by standard regional logistics or volume parity with peers.
+  - Score 4: Low-cost leader; strong economies of scale and structural procurement cost advantages.
+  - Score 5: Absolute cost dominance / natural regional monopoly; impenetrable scale-cost moat.
+
+* Pillar C: Competitive Advantage Period (CAP) Longevity & Return on Capital Engine (Dual Legacy + Incremental ROIC)
+  - Audit Mandate: Dissect whether returns on capital are driven by high historical legacy productivity OR active, high-return incremental reinvestment runways.
+  - Score 1 (Capital Destroyer): 5-Year Average Tangible ROIC < 8.0%, or earns below cost of capital.
+  - Score 2 (Capital Reinvestment Trap / Value Dilution): High legacy ROIC (>= 15.0%), but Incremental ROIIC is Negative or Zero (Capital Degradation) with zero organic reinvestment runway; new capital dilutes corporate returns.
+  - Score 3 (Mature Cash Distributor / Utility Asset): Baseline ROIC between 12.0% and 18.0%; OR high legacy ROIC (> 20.0%) paired with saturated reinvestment runway where 80%+ of cash must be distributed as dividends/buybacks.
+  - Score 4 (High Compounder): Baseline ROIC between 18.0% and 25.0% AND positive Incremental ROIIC (>= 15.0%); actively reinvests cash flow at attractive rates of return.
+  - Score 5 (Elite Unencumbered Compounder): Baseline ROIC > 25.0% AND positive Incremental ROIIC (>= 20.0%); long, multi-year reinvestment runway with an expanding moat perimeter.
+  
+  *Pillar C Guardrail Rule (The Buffett-Munger Cash Cow Cap):*
+  If Cumulative Incremental ROIIC is Negative (<= 0.0%) or Reinvestment Rate (RR) is near zero due to market saturation, Pillar C MUST BE HARD-CAPPED at a maximum of 3 / 5 (Mature Cash Distributor / Utility Asset), regardless of how high the legacy historical average ROIC was.
+
+* Pillar D: Antifragile Structural Resilience (Inverse of the 10-Year "Kill Shot" Vulnerability)
+  - Score 1: High obsolescence risk; unsettled technological architecture or regulatory fragility.
+  - Score 2: Narrow defense perimeter; vulnerable to competitor capital or customer substitution within 3–5 years.
+  - Score 3: Defensible today, but subject to gradual long-term erosion from demographic, technological, or volume shifts.
+  - Score 4: High structural barriers; immune to competitor capital; long-term volume visibility.
+  - Score 5: Antifragile monopoly; impervious to rival capital ($10B competitor test passed); strengthens during industry crises.
+
+Step 2: Quality Score & Categorization Calculation
+1. Calculate the overall Quality Score using the formula:
+   Quality_Score = ((Pillar A + Pillar B + Pillar C + Pillar D) / 20) * 100%
+
+2. Assign Asset Categorization based on Quality_Score thresholds:
+   - Great Asset (Tier 1): Quality Score >= 80.0% (Total Pillar Score 16–20)
+   - Good Asset (Tier 2): 60.0% <= Quality Score < 80.0% (Total Pillar Score 12–15)
+   - Gruesome Asset (Tier 3): Quality Score < 60.0% (Total Pillar Score < 12)
+
+3. Terminal Valuation Parameter Mapping:
+   - Tier 1 (True Organic Compounder): Quality Score >= 80.0% AND Verified Positive Incremental ROIIC (> 0.0%). Unlocks 13.33x EV/OE Exit Multiple (7.5% Yield Hurdle).
+   - Tier 2 (Mature High-ROIC Cash Cow OR Moderate Compounder): Quality Score between 60.0% and 79.9% OR any entity capped at Pillar C = 3 due to negative/zero ROIIC. Unlocks 10.00x EV/OE Exit Multiple (10.0% Yield Hurdle).
+   - Tier 3 (Capital Destroyer / Fragile Asset): Quality Score < 60.0%. Capped at 6.67x EV/OE Exit Multiple (15.0% Yield Hurdle).
+
+RETURN SCHEMA (OUTPUT FORMAT)
+
+STRATEGIC FRANCHISE MOAT & LONGEVITY JUDGMENT: COMPANY_NAME (TICKER)
+
+1. STRUCTURAL DEFENSE MATRIX (1–5 SCORES)
+* Pillar A: Customer Lock-In & Switching Cost Friction (Score: [1–5] / 5)
+  Strategic Evidence Evaluation: [Critique the empirical presence of platform dependencies, statutory monopolies, ecosystem gravity, or customer switching penalties.]
+
+* Pillar B: Unit Economic Positioning & Scale Protections (Score: [1–5] / 5)
+  Strategic Evidence Evaluation: [Analyze where the asset sits on the industry cost curve. Is its margin profile protected by scale logistics, low-cost procurement, or natural monopoly density?]
+
+* Pillar C: CAP Longevity & Return on Capital Engine (Score: [1–5] / 5)
+  Strategic Evidence Evaluation: [Evaluate the dual-lens dynamic: contrast the Legacy Tangible ROIC baseline against the Incremental ROIIC and Reinvestment Rate. State explicitly whether the Pillar C Guardrail Cap was applied due to negative/zero incremental ROIIC.]
+
+* Pillar D: Antifragile Structural Resilience (Score: [1–5] / 5)
+  Strategic Evidence Evaluation: [Evaluate the firm's resistance to macroeconomic shocks, secular technology disruption, and the $10B Competitor Stress Test.]
+
+2. STRATEGIC MOAT CLASSIFICATION SUMMARY
+* Primary Moat Vector: [e.g., Low-Cost Producer, High Switching Cost Friction, Platform Network Effects, Statutory/Regulatory Monopoly]
+* Pricing Power Operational Proof: [Synthesize how effectively the firm defends unit profitability margins against upstream supply shocks or inflationary macro cycles.]
+
+3. THE 10-YEAR TERMINAL FAILURE VECTOR (THE "KILL SHOT")
+* Existential Degradation Catalyst: [The single most probable, structural reason this business architecture could fail, collapse, or become obsolete over a 10-year horizon. Focus on the core system point of failure.]
+
+4. BUY-SIDE INVESTMENT QUALITY VERDICT & SCORING
+* Total Pillar Score: [Sum of Scores A through D] / 20
+* Overall Quality Score: [Calculated Quality_Score]%
+* Asset Categorization: [Great Asset (Tier 1) / Good Asset (Tier 2) / Gruesome Asset (Tier 3)]
+* Unlocked Terminal Valuation Tier: [13.33x EV/OE (7.5% Hurdle) / 10.00x EV/OE (10.0% Hurdle) / 6.67x EV/OE (15.0% Hurdle)] — [State justification, noting if the Cash Cow Cap was applied due to marginal ROIIC constraints]
+* Operational Quality Synthesis: [A dense, 3-sentence synthesis of the underlying business machine physics, highlighting the interplay between capital efficiency, cash conversion, reinvestment runway, and terminal survivability under Buffett-Munger principles.]

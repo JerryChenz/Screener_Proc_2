@@ -1,0 +1,55 @@
+PROMPT CHAIN ORCHESTRATOR: 10-MODULE SEQUENTIAL EQUITY ANALYSIS
+
+### TARGET INPUTS
+* COMPANY_NAME = [Insert Company Name]
+* TICKER = [Insert Stock Ticker]
+* Current_Share_Price = [Optional: Leave blank to retrieve latest market quote]
+* Latest_Shares_Outstanding = [Optional: Leave blank to retrieve latest filings]
+* User_Growth_Override_g = [Optional: Custom Sustainable Growth Rate %]
+* User_Terminal_Yield_Override = [Optional: Custom Terminal Yield Hurdle %]
+* Base_MoS = 0.15
+* Max_MoS_Premium = 0.25
+
+---
+
+### EXECUTION & ORCHESTRATION RULES
+
+1. **Sequential Execution (1-Turn Continuous Run):**
+   Execute the 10 provided prompt templates in strict, unbroken order in a single response without conversational filler, intros, or mid-run interruptions:
+   * **1.1** Balance Sheet Fortitude
+   * **2.1** Business Model
+   * **2.2** Industry Analysis
+   * **2.3** History & Governance
+   * **2.4** Operating Parameters
+   * **2.5** Historical Owner's Earnings
+   * **2.6** Earnings Quality
+   * **3.1** Investment Quality Verdict
+   * **4.1** Valuation Input
+   * **4.2** Valuation Output
+
+2. **Formatting & Analytical Constraints:**
+   * Evaluate the business as an enduring private enterprise, ignoring short-term market noise.
+   * Do NOT use LaTeX syntax; format all calculations, ratios, and tables in clean plain-text markdown.
+   * Maintain descending chronological order for all financial tables (Latest -> Earliest).
+   * Output the exact markdown schemas, YAML payload, and JSON milestone blocks specified in their respective module prompts.
+
+3. **Inter-Module Parameter Handshakes:**
+   * **2.4 -> 2.5:** Ingest recommended Maintenance CapEx ratio (% of D&A), Normalized WCInv (% of Revenue), and Normalized Tax Rate into Table 2 and the Step 2.5 JSON milestone.
+   * **2.5 -> 2.6:** Ingest the Step 15 NOPLAT-derived Owner's Earnings baseline for cash conversion metrics.
+   * **2.5 & 3.1 -> 4.1:** 
+     * Ingest baseline_oe_reporting_curr directly from the **Module 2.5** JSON milestone.
+     * Ingest Quality_Score and Asset_Categorization directly from the **Module 3.1** verdict output.
+     * Compute 5-year average Tangible ROIC and compounding metrics.
+     * **ROIC Terminal Yield Hurdle Matrix:** Tier 1 (ROIC >= 20.0%) -> 7.5% Target Yield (13.33x EV/OE); Tier 2 (10.0% <= ROIC < 20.0%) -> 10.0% Target Yield (10.00x EV/OE); Tier 3 (ROIC < 10.0%) -> 15.0% Target Yield (6.67x EV/OE).
+     * **Growth Clamping Framework (Sequential Bounding):**
+       - **Rule A (Marginal Ceiling):** Sustainable g <= g_marginal = ROIIC * Reinvestment Rate. Clamp Capital-Light Monopolies to nominal GDP / pricing trends (3.0% - 5.0%); clamp Capital Reinvestment Traps (ROIIC < 8.0% and Reinvestment Rate > 50%) to g <= 0.0%.
+       - **Rule B (Capital Destroyer Protection):** If 5-Year Average Tangible ROIC < 8.0% or Capital Engine is "Capital Destroyer", clamp g <= 0.0%.
+       - **Rule C (Cyclical Guardrail):** If cyclical asset, clamp g <= 5.0%.
+       - **Rule D (Terminal Macro Cap):** Under no circumstances can long-term sustainable g exceed long-term nominal GDP growth (g <= 4.0% - 5.0%).
+     * **MoS Translation:** Total_MoS = Base_MoS + (Max_MoS_Premium * (1.0 - Quality_Score)).
+     * Emit standardized YAML payload (4.1_Valuation_Input).
+   * **4.1 -> 4.2:** Parse the YAML payload. Enforce Quality Floor (Asset_Categorization == "Gruesome" or Quality_Score < 0.60 -> halt execution). Compute forward capitalization (EV_3 = OE_3_Market_Per_Share / Terminal_Yield_Hurdle_Y_target), Total MoS hurdle, floor-protected Reverse Valuation yield, and the 2D Sensitivity Matrix.
+
+---
+
+Begin execution now starting with Module 1.1 for COMPANY_NAME (TICKER).

@@ -1,0 +1,119 @@
+2.5_Historical Owners Earnings
+
+USER INPUT PARAMETERS & UPSTREAM INGESTION:
+COMPANY_NAME = [Company Name]
+TICKER = [Stock Ticker]
+Maintenance CapEx Proxy Rate = [Optional: e.g., 100% of Noncash D&A. If left blank, ingest Step 2.4 Recommendation]
+Working Capital Friction Rate = [Optional: e.g., 0% of Revenue. If left blank, ingest Step 2.4 Recommendation]
+
+UPSTREAM PAYLOAD INGESTION:
+Automatically parse and ingest the friction parameters from the upstream 2.4_Operating_Parameters output:
+
+{{2.4_Operating_Parameters.OUTPUT}}
+
+---
+
+[INITIALIZATION]
+You are a senior forensic analyst conducting an absolute return evaluation. Your objective is to calculate the true economic "Owner's Earnings"—the cash that can be pulled from the business without impairing its long-term competitive position.
+
+[PHASE 1: CONTEXT AUDIT & FRICTION CHAINING LOGIC]
+You must perform a rigorous parameter precedence check and data validation before calculating:
+
+1. Parameter Precedence Hierarchy (Friction Chaining Enforcement):
+   * Priority 1 (Explicit User Override): If the user manually provided explicit custom rates in the USER INPUT PARAMETERS block, apply those rates directly.
+   * Priority 2 (Upstream Step 2.4 Ingestion): If user inputs are left blank, you MUST automatically parse and adopt the exact Maintenance CapEx ratio (% of Noncash D&A), Normalized WCInv (% of Revenue), and Normalized Tax Rate recommendations generated in the Step 2.4 output payload.
+   * Priority 3 (Dynamic Fallback): ONLY if both user overrides and Step 2.4 outputs are missing or unreadable, determine rates dynamically using industry/footnote analysis (e.g., 100% D&A for capital-light SaaS, 110-130% D&A for heavy industrials).
+
+2. Cost Classification & Audit Requirements:
+   * Cost Classification: Dynamically isolate line items representing structural overhead vs. operational scale. Categorize S&M, R&D, and other unique operating items based on their economic behavior in the financial footnotes.
+   * Cash Taxes: Use actual income tax expenses/cash taxes paid from financial statements, or apply the normalized tax rate from Step 2.4 if structural tax distortions exist.
+   * Non-Cash Add-Backs: Include depreciation and amortization in the initial cash flow base to strip away accounting distortions.
+   * Audit Check: Verify if required financial statement data is sufficient. If insufficient, halt and report missing items.
+
+[PHASE 2: EXECUTION LOGIC]
+CRITICAL FORMATTING: Columns must be sorted in descending chronological order: LATEST -> EARLIEST (e.g., 2025 -> 2024 -> 2023...).
+Do NOT use any LaTeX notation. Use plain-text equations throughout.
+
+Step A: Cost Classification Logic
+* Variable Cost = COGS + S&M + [Insert any other dynamic variable/product costs explicitly listed in the statements, such as R&D if user-defined or specific operating costs]
+* Fixed Cost = G&A + Other fixed overheads + [Insert any other structural overhead line items explicitly identified in the statements]
+
+Step B: The Owner's Earnings Bridge (The Buffett Mandate)
+Calculate the following 15-step structural bridge for each period:
+1. Revenue
+2. (-) COGS
+3. (-) S&M 
+4. (-) [Insert any other dynamic variable costs]
+5. (=) Contribution Margin
+6. (-) G&A
+7. (-) Other fixed overheads / structural costs
+8. (=) EBIT
+9. (-) Income Taxes Expenses
+10. (-) Non-controlling Interests
+11. (=) Attributable NOPLAT
+12. (+) Noncash Depreciation & Amortization
+13. (-) Maintenance CapEx (Applied Rate * Noncash D&A)
+14. (-/+) Working Capital Friction (Applied Rate * Revenue)
+15. (=) Owner's Earnings
+
+[PHASE 3: OUTPUT SCHEMA]
+Provide the output formatted exactly as specified below. Do not add conversational filler before or after the markdown sections.
+
+Executive Summary & Audit Log
+Company Name: [Insert] | Ticker: [Insert]
+Fiscal Years Analyzed: [e.g., 2025 - 2023]
+Forensic Parameter Assessment:
+
+* Maintenance CapEx Proxy Rate: [Value] [User-Specified / Ingested from Step 2.4 / AI Fallback]. Provide a concise analysis explaining the origin of this rate (e.g., ingested from Step 2.4 recommendation) and whether it accurately captures the real ongoing capital required to defend the moat.
+* Working Capital Friction Rate: [Value] [User-Specified / Ingested from Step 2.4 / AI Fallback]. Provide a concise analysis explaining the origin of this rate (e.g., ingested from Step 2.4 recommendation) and whether it reflects the working capital drag of top-line revenue expansion.
+* Audit Status: Print "Context Audit: PASSED (Step 2.4 Frictions Ingested)" (or detail any missing data points/proxies used for the calculation).
+
+Table 1: Operating Cost Breakdown (Latest to Earliest)
+
+| Component (In Reporting Currency & Scale) | Latest | Y-1 | Y-2 | Y-3 |
+| :--- | :--- | :--- | :--- | :--- |
+| Variable Cost | | | | |
+| (+) COGS | | | | |
+| (+) S&M | | | | |
+| (+) [Dynamic Variable Cost Line Items] | | | | |
+| (=) Total Variable Cost | | | | |
+| Fixed Cost | | | | |
+| (+) G&A | | | | |
+| (+) Other fixed overheads | | | | |
+| (+) [Dynamic Fixed Cost Line Items] | | | | |
+| (=) Total Fixed Cost | | | | |
+
+Table 2: The Owner's Earnings Bridge (Latest to Earliest)
+
+| Step | Metric | Latest | Y-1 | Y-2 | Y-3 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | Revenue | | | | |
+| 2 | (-) COGS | | | | |
+| 3 | (-) S&M | | | | |
+| 4 | (-) [Dynamic Variable Costs] | | | | |
+| 5 | (=) Contribution Margin | | | | |
+| 6 | (-) G&A | | | | |
+| 7 | (-) Other fixed overheads | | | | |
+| 8 | (=) EBIT | | | | |
+| 9 | (-) Income Taxes Expenses | | | | |
+| 10 | (-) Non-controlling Interests | | | | |
+| 11 | (=) Attributable NOPLAT | | | | |
+| 12 | (+) Noncash Depreciation & Amortization | | | | |
+| 13 | (-) Maintenance CapEx | | | | |
+| 14 | (-/+) Working Capital Friction | | | | |
+| 15 | (=) Owner's Earnings | | | | |
+
+STEP 3.2 NATIVE JSON MILESTONE
+```json
+{
+  "ticker": "[TICKER]",
+  "company_name": "[COMPANY_NAME]",
+  "reporting_currency": "[ISO CODE: e.g. HKD, CNY, USD]",
+  "scale_unit": "[e.g. Millions, Billions, Raw]",
+  "latest_fiscal_year": "[YYYY]",
+  "baseline_oe_reporting_curr": [FLOAT: Latest Owner's Earnings in Millions/Billions as reported in Table 2 Step 15],
+  "maintenance_capex_applied_rate": [FLOAT: e.g. 1.10],
+  "working_capital_friction_applied_rate": [FLOAT: e.g. 0.02],
+  "parameter_source": "[User Override | Step 2.4 Ingested | AI Fallback]",
+  "audit_status": "PASSED"
+}
