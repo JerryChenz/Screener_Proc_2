@@ -1,4 +1,4 @@
-# Valuation Screener Tools
+# Equity Screener Tools
 
 A suite of tools designed to maintain and visualize intrinsic valuation data for an equity screener pipeline. This system is designed to ingest standard JSON valuation outputs, manage them in a local flat-file database, and compile a PDF screener report with dynamic market price updating.
 
