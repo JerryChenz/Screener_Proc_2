@@ -312,7 +312,7 @@ def update_market_prices_prompt(stocks: list) -> list:
     return stocks
 
 
-def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valuation_monitor.pdf"):
+def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_screener.pdf"):
     with open(json_input_path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
@@ -451,7 +451,7 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
     gen_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     header_data = [
         [
-            Paragraph("Fundamental Value & Entry Level Monitor", title_style),
+            Paragraph("Equity Screener Report", title_style),
             Paragraph(f"<b>Generated At:</b> {gen_timestamp}<br/><b>Total Coverage:</b> {len(stocks)} Equities",
                       meta_style)
         ]
@@ -582,5 +582,5 @@ def generate_stock_pdf(json_input_path: str, output_pdf_path: str = "stock_valua
 
 if __name__ == "__main__":
     input_file = sys.argv[1] if len(sys.argv) > 1 else "ai_valuations.json"
-    output_file = sys.argv[2] if len(sys.argv) > 2 else "stock_monitor.pdf"
+    output_file = sys.argv[2] if len(sys.argv) > 2 else "Screener_Report.pdf"
     generate_stock_pdf(input_file, output_file)
