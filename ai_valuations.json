@@ -18,18 +18,24 @@
   },
   {
     "ticker": "1999.HK",
-    "company_name": "敏华控股",
-    "valuation_date": "2026-08-06",
-    "quality_score": 0.8,
-    "asset_categorization": "Great",
-    "currency": "HKD",
-    "current_market_price": 3.13,
-    "price_targets": {
-      "strong_buy": 2.21,
-      "standard_entry": 2.79,
-      "standard_exit": 4.22,
-      "strong_sell": 4.73
-    }
+    "company_name": "敏華控股",
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 2.935,
+    "quality_score": 0.65,
+    "asset_categorization": "Good",
+    "sustainable_growth_rate_g": 0.02,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 0.4658,
+    "oe_3_per_share": 0.4943,
+    "net_cash_per_share": -0.4291,
+    "fundamental_target_value_year3": 4.5139,
+    "total_mos_applied": 0.2375,
+    "initial_entry_level": 3.4418,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1469,
+    "strong_buy_floor": 2.0406,
+    "strong_sell_ceiling": 6.3576
   },
   {
     "ticker": "772.HK",
@@ -245,18 +251,24 @@
   },
   {
     "ticker": "9888.HK",
-    "company_name": "BIDU-SW",
-    "valuation_date": "2026-08-07",
+    "company_name": "BIDU",
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 89.8,
     "quality_score": 0.65,
     "asset_categorization": "Good",
-    "currency": "HKD",
-    "current_market_price": 107.1,
-    "price_targets": {
-      "strong_buy": 82.53,
-      "standard_entry": 103.6,
-      "standard_exit": 155.17,
-      "strong_sell": 173.23
-    }
+    "sustainable_growth_rate_g": 0.03,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 4.4575,
+    "oe_3_per_share": 4.8708,
+    "net_cash_per_share": 60.83,
+    "fundamental_target_value_year3": 109.54,
+    "total_mos_applied": 0.2375,
+    "initial_entry_level": 83.52,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.1681,
+    "strong_buy_floor": 69.04,
+    "strong_sell_ceiling": 125.77
   },
   {
     "ticker": "2338.HK",
@@ -275,20 +287,24 @@
   },
   {
     "ticker": "1919.HK",
-    "company_name": "COSCO SHIPPING",
-    "valuation_date": "2026-08-11",
-    "quality_score": 0.6,
-    "asset_categorization": "Good",
-    "roic_5y_avg": 0.185,
-    "terminal_ev_oe_multiple": 10.0,
-    "currency": "HKD",
-    "current_market_price": 15.42,
-    "price_targets": {
-      "strong_buy": 10.34,
-      "standard_entry": 12.95,
-      "standard_exit": 19.33,
-      "strong_sell": 21.56
-    }
+    "company_name": "COSCO SHIPPING Holdings Co., Ltd.",
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 16.54,
+    "quality_score": 0.65,
+    "asset_categorization": "Good Asset",
+    "sustainable_growth_rate_g": 0.04,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 1.585,
+    "oe_3_per_share": 1.783,
+    "net_cash_per_share": 4.85,
+    "fundamental_target_value_year3": 22.68,
+    "total_mos_applied": 0.2375,
+    "initial_entry_level": 17.29,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1525,
+    "strong_buy_floor": 13.27,
+    "strong_sell_ceiling": 28.33
   },
   {
     "ticker": "1339.HK",
@@ -517,21 +533,25 @@
     }
   },
   {
-    "ticker": "552.HK",
+    "ticker": "0552.HK",
     "company_name": "中国通信服务",
-    "valuation_date": "2026-08-11",
-    "quality_score": 0.75,
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 4.055,
+    "quality_score": 0.65,
     "asset_categorization": "Good",
-    "roic_5y_avg": 0.078,
-    "terminal_ev_oe_multiple": 6.67,
-    "currency": "HKD",
-    "current_market_price": 4.2,
-    "price_targets": {
-      "strong_buy": 3.0,
-      "standard_entry": 3.75,
-      "standard_exit": 5.66,
-      "strong_sell": 6.33
-    }
+    "sustainable_growth_rate_g": 0.005,
+    "target_terminal_yield": 0.15,
+    "oe_0_per_share": 0.126,
+    "oe_3_per_share": 0.128,
+    "net_cash_per_share": 2.41,
+    "fundamental_target_value_year3": 3.26,
+    "total_mos_applied": 0.2375,
+    "initial_entry_level": 2.49,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.078,
+    "strong_buy_floor": 1.9,
+    "strong_sell_ceiling": 4.26
   },
   {
     "ticker": "0811.HK",
@@ -612,19 +632,25 @@
     "strong_sell_ceiling": 20.19
   },
   {
-    "ticker": "135.HK",
+    "ticker": "0135.HK",
     "company_name": "昆仑能源",
-    "valuation_date": "2026-08-07",
-    "quality_score": 0.95,
-    "asset_categorization": "Great",
-    "currency": "HKD",
-    "current_market_price": 6.6,
-    "price_targets": {
-      "strong_buy": 4.6,
-      "standard_entry": 5.83,
-      "standard_exit": 8.93,
-      "strong_sell": 10.03
-    }
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 7.6,
+    "quality_score": 0.7,
+    "asset_categorization": "Good Asset",
+    "sustainable_growth_rate_g": 0.02,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 0.0222,
+    "oe_3_per_share": 0.0235,
+    "net_cash_per_share": 1.75,
+    "fundamental_target_value_year3": 1.99,
+    "total_mos_applied": 0.225,
+    "initial_entry_level": 1.54,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.004,
+    "strong_buy_floor": 1.73,
+    "strong_sell_ceiling": 2.09
   },
   {
     "ticker": "914.HK",
@@ -801,19 +827,25 @@
     }
   },
   {
-    "ticker": "175.HK",
+    "ticker": "0175.HK",
     "company_name": "Geely Auto",
-    "valuation_date": "2026-08-08",
-    "quality_score": 0.75,
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 16.13,
+    "quality_score": 0.6,
     "asset_categorization": "Good",
-    "currency": "HKD",
-    "current_market_price": 18.3,
-    "price_targets": {
-      "strong_buy": 12.56,
-      "standard_entry": 15.82,
-      "standard_exit": 23.87,
-      "strong_sell": 26.7
-    }
+    "sustainable_growth_rate_g": 0.03,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 2.0435,
+    "oe_3_per_share": 2.233,
+    "net_cash_per_share": 4.5734,
+    "fundamental_target_value_year3": 26.9033,
+    "total_mos_applied": 0.25,
+    "initial_entry_level": 20.1775,
+    "allocation_verdict": "BUY / ACCUMULATE",
+    "market_implied_terminal_yield": 0.1932,
+    "strong_buy_floor": 13.6476,
+    "strong_sell_ceiling": 34.3467
   },
   {
     "ticker": "9868.HK",
@@ -956,20 +988,24 @@
   },
   {
     "ticker": "2155.HK",
-    "company_name": "森松國際",
-    "valuation_date": "2026-08-12",
-    "quality_score": 0.775,
-    "asset_categorization": "Good",
-    "roic_5y_avg": 0.175,
-    "terminal_ev_oe_multiple": 10.0,
-    "currency": "HKD",
-    "current_market_price": 5.78,
-    "price_targets": {
-      "strong_buy": 4.81,
-      "standard_entry": 5.45,
-      "standard_exit": 7.3,
-      "strong_sell": 8.18
-    }
+    "company_name": "森松国际",
+    "valuation_date": "2026-09-10",
+    "market_currency": "HKD",
+    "current_market_price": 7.0,
+    "quality_score": 0.55,
+    "asset_categorization": "Gruesome",
+    "sustainable_growth_rate_g": 0.03,
+    "target_terminal_yield": 0.15,
+    "oe_0_per_share": 0.298,
+    "oe_3_per_share": 0.326,
+    "net_cash_per_share": 2.66,
+    "fundamental_target_value_year3": 4.833,
+    "total_mos_applied": 0.2625,
+    "initial_entry_level": 3.563,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.0751,
+    "strong_buy_floor": 4.08,
+    "strong_sell_ceiling": 6.8
   },
   {
     "ticker": "0855.HK",
