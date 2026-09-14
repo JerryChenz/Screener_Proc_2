@@ -1330,20 +1330,24 @@
   },
   {
     "ticker": "0291.HK",
-    "company_name": "CHINA RES BEER",
-    "valuation_date": "2026-08-13",
-    "quality_score": 0.8,
-    "asset_categorization": "Great",
-    "roic_5y_avg": 0.198,
-    "terminal_ev_oe_multiple": 10.0,
-    "currency": "HKD",
-    "current_market_price": 22.36,
-    "price_targets": {
-      "strong_buy": 12.18,
-      "standard_entry": 13.78,
-      "standard_exit": 18.43,
-      "strong_sell": 20.64
-    }
+    "company_name": "華潤啤酒",
+    "valuation_date": "2026-09-14",
+    "market_currency": "HKD",
+    "current_market_price": 18.23,
+    "quality_score": 0.75,
+    "asset_categorization": "Good",
+    "sustainable_growth_rate_g": 0.035,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 1.3343,
+    "oe_3_per_share": 1.4794,
+    "net_cash_per_share": 1.4824,
+    "fundamental_target_value_year3": 16.28,
+    "total_mos_applied": 0.2125,
+    "initial_entry_level": 12.82,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.0883,
+    "strong_buy_floor": 8.17,
+    "strong_sell_ceiling": 20.92
   },
   {
     "ticker": "000066.SZ",
@@ -1507,21 +1511,25 @@
     }
   },
   {
-    "ticker": "2032.HK",
+    "ticker": "2032.SZ",
     "company_name": "苏泊尔",
-    "valuation_date": "2026-08-19",
-    "quality_score": 0.8,
-    "asset_categorization": "Great",
-    "roic_5y_avg": 0.265,
-    "terminal_ev_oe_multiple": 13.33,
-    "currency": "HKD",
-    "current_market_price": 44.5,
-    "price_targets": {
-      "strong_buy": 24.22,
-      "standard_entry": 27.4,
-      "standard_exit": 36.65,
-      "strong_sell": 41.05
-    }
+    "valuation_date": "2026-09-14",
+    "market_currency": "CNY",
+    "current_market_price": 39.77,
+    "quality_score": 0.7,
+    "asset_categorization": "Good",
+    "sustainable_growth_rate_g": 0.03,
+    "target_terminal_yield": 0.1,
+    "oe_0_per_share": 2.6215,
+    "oe_3_per_share": 2.8646,
+    "net_cash_per_share": 5.9152,
+    "fundamental_target_value_year3": 34.56,
+    "total_mos_applied": 0.225,
+    "initial_entry_level": 26.79,
+    "allocation_verdict": "HOLD / HARVEST DIVIDENDS",
+    "market_implied_terminal_yield": 0.0846,
+    "strong_buy_floor": 18.13,
+    "strong_sell_ceiling": 44.11
   },
   {
     "ticker": "2511.HK",
